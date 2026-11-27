@@ -4,12 +4,19 @@ import { successResponse, failResponse, createPagedResult } from "../utils/respo
 import { emailService } from "../utils/email";
 import { Prisma } from "@prisma/client";
 
-/** Next free staff number in a school: STF-0001, STF-0002, ... */
+/** Next free staff number in a school: STF-0001, STF-0002, ... shared by teachers and support staff */
 export async function nextStaffNumber(schoolId: string, client: Prisma.TransactionClient | typeof prisma = prisma) {
-  const existing = await client.teacher.findMany({
-    where: { schoolId, staffNumber: { startsWith: "STF-" } },
-    select: { staffNumber: true },
-  });
+  const [teachers, supportStaff] = await Promise.all([
+    client.teacher.findMany({
+      where: { schoolId, staffNumber: { startsWith: "STF-" } },
+      select: { staffNumber: true },
+    }),
+    client.user.findMany({
+      where: { schoolId, staffNumber: { startsWith: "STF-" } },
+      select: { staffNumber: true },
+    }),
+  ]);
+  const existing = [...teachers, ...supportStaff];
   const highest = existing.reduce((max, t) => {
     const n = parseInt((t.staffNumber || "").slice(4), 10);
     return Number.isNaN(n) ? max : Math.max(max, n);

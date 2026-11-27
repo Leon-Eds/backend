@@ -38,6 +38,10 @@ export class SchoolService {
       principalSignatureUrl: school.principalSignatureUrl || "",
       schoolStampUrl: school.schoolStampUrl || "",
       attendanceCheckOutEnabled: school.attendanceCheckOutEnabled ?? false,
+      staffLateEnabled: school.staffLateEnabled ?? false,
+      staffLateAfter: school.staffLateAfter || "08:00",
+      staffWorkDays: school.staffWorkDays ?? [1, 2, 3, 4, 5],
+      timeZone: school.timeZone || "Africa/Lagos",
       notificationSettings: {
         attendance: resolveAttendanceNotificationSettings(school.notificationSettings),
       },
@@ -130,6 +134,10 @@ export class SchoolService {
         schoolStampUrl: request.schoolStampUrl !== undefined ? request.schoolStampUrl : undefined,
         notificationSettings: request.notificationSettings !== undefined ? request.notificationSettings : undefined,
         attendanceCheckOutEnabled: request.attendanceCheckOutEnabled !== undefined ? request.attendanceCheckOutEnabled : undefined,
+        staffLateEnabled: request.staffLateEnabled !== undefined ? request.staffLateEnabled : undefined,
+        staffLateAfter: request.staffLateAfter !== undefined ? request.staffLateAfter : undefined,
+        staffWorkDays: request.staffWorkDays !== undefined ? [...new Set<number>(request.staffWorkDays)].sort() : undefined,
+        timeZone: request.timeZone !== undefined ? request.timeZone : undefined,
       },
       include: {
         teachers: { select: { isActive: true } },

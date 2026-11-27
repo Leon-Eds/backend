@@ -86,7 +86,6 @@ enum AnnouncementAudience {
   SpecificUser
 }
 
-
 enum AnnouncementCategory {
   GENERAL
   HEALTH
@@ -130,6 +129,10 @@ model School {
   schoolStampUrl           String?      @default("") @db.VarChar(500)
   notificationSettings     Json?        /// JSON object for parent notifications: { attendance: { enabled, notifyOn: ["Present","Absent","Late"] } }
   attendanceCheckOutEnabled Boolean     @default(false) /// When on, a student's second scan of the day records check-out
+  staffLateEnabled          Boolean            @default(false) /// When on, staff who check in after staffLateAfter are marked Late
+  staffLateAfter            String             @default("08:00") @db.VarChar(5) /// HH:MM in the school's time zone
+  staffWorkDays             Int[]              @default([1, 2, 3, 4, 5]) /// Days staff are expected in, 0 = Sunday ... 6 = Saturday
+  timeZone                  String             @default("Africa/Lagos") @db.VarChar(64) /// IANA time zone used for staff check-in times
 
   plan             PaymentPlan?       @relation(fields: [planId], references: [id], onDelete: SetNull)
 
@@ -152,6 +155,8 @@ model School {
   feePaymentTransactions FeePaymentTransaction[]
   feeStructures    FeeStructure[]
   studentCustomFees StudentCustomFee[]
+  staffAttendances       StaffAttendance[]
+  daysOff                SchoolDayOff[]
 }
 
 model User {
@@ -167,6 +172,7 @@ model User {
   refreshToken       String?
   refreshTokenExpiry DateTime?
   lastLogin              DateTime?
+  staffNumber           String?   @db.VarChar(50) /// Staff ID for support staff (bursars, attendance officers); teachers keep theirs on Teacher
   adminRole              String?            @db.VarChar(100)
   passwordResetToken     String?
   passwordResetExpiry    DateTime?
@@ -183,8 +189,9 @@ model User {
   targetedAnnouncements Announcement[] @relation("UserToTargetedAnnouncement")
   recordedFeeTransactions FeePaymentTransaction[] @relation("UserToRecordedFeeTransaction")
   takenAttendances   Attendance[]       @relation("UserToTakenAttendance")
+  staffAttendances         StaffAttendance[]       @relation("UserToStaffAttendance")
+  recordedStaffAttendances StaffAttendance[]       @relation("UserToRecordedStaffAttendance")
 }
-
 
 model Parent {
   id                String    @id @default(uuid()) @db.Uuid
@@ -621,6 +628,49 @@ model Attendance {
 
   @@unique([schoolId, studentId, date])
   @@index([schoolId, classId, date])
+}
+
+enum StaffAttendanceStatus {
+  Present
+  Late
+  Absent
+  Excused
+}
+
+/// One row per staff member (teacher, bursar or attendance officer) per day they were scanned or marked.
+/// Working days with no row count as absent once the day has passed.
+model StaffAttendance {
+  id               String                @id @default(uuid()) @db.Uuid
+  schoolId         String                @db.Uuid
+  userId           String                @db.Uuid
+  date             DateTime              @db.Date
+  status           StaffAttendanceStatus
+  remarks          String                @default("") @db.VarChar(200)
+  checkInAt        DateTime?
+  checkOutAt       DateTime?
+  recordedByUserId String?               @db.Uuid
+  createdAt        DateTime              @default(now())
+  updatedAt        DateTime?             @updatedAt
+
+  school     School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  user       User   @relation("UserToStaffAttendance", fields: [userId], references: [id], onDelete: Cascade)
+  recordedBy User?  @relation("UserToRecordedStaffAttendance", fields: [recordedByUserId], references: [id], onDelete: SetNull)
+
+  @@unique([schoolId, userId, date])
+  @@index([schoolId, date])
+}
+
+/// A date staff are not expected in (public holiday, mid-term break), on top of the weekly staffWorkDays.
+model SchoolDayOff {
+  id        String   @id @default(uuid()) @db.Uuid
+  schoolId  String   @db.Uuid
+  date      DateTime @db.Date
+  reason    String   @default("") @db.VarChar(150)
+  createdAt DateTime @default(now())
+
+  school School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+
+  @@unique([schoolId, date])
 }
 
 model PaymentPlan {

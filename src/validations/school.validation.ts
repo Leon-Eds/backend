@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isValidTimeZone } from "../services/staff-attendance.service";
 
 export const updateSchoolSchema = z.object({
   name: z.string().max(200).optional(),
@@ -25,6 +26,10 @@ export const updateSchoolSchema = z.object({
   principalSignatureUrl: z.string().max(500).optional(),
   schoolStampUrl: z.string().max(500).optional(),
   attendanceCheckOutEnabled: z.boolean().optional(),
+  staffLateEnabled: z.boolean().optional(),
+  staffLateAfter: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Late time must be HH:MM (24-hour)").optional(),
+  staffWorkDays: z.array(z.number().int().min(0).max(6)).max(7).optional(),
+  timeZone: z.string().max(64).refine(isValidTimeZone, "Unknown time zone").optional(),
   notificationSettings: z.object({
     attendance: z.object({
       enabled: z.boolean(),

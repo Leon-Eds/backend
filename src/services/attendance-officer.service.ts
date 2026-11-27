@@ -2,6 +2,7 @@ import { prisma } from "../config/db";
 import { hashPassword } from "../utils/bcrypt";
 import { successResponse, failResponse } from "../utils/response";
 import { emailService } from "../utils/email";
+import { nextStaffNumber } from "./teacher.service";
 
 /**
  * Attendance officers are support staff accounts that can scan any student's ID card
@@ -14,6 +15,7 @@ export class AttendanceOfficerService {
       fullName: u.name,
       email: u.email,
       role: u.role,
+      staffNumber: u.staffNumber || "",
       isActive: u.isActive,
       createdAt: u.createdAt,
     };
@@ -34,6 +36,7 @@ export class AttendanceOfficerService {
         email,
         passwordHash: await hashPassword(request.password),
         role: "AttendanceOfficer",
+        staffNumber: await nextStaffNumber(schoolId),
         isActive: true,
         isVerified: true,
       },

@@ -3,6 +3,7 @@ import { FeeStructureService } from "./fee-structure.service";
 import { successResponse, failResponse, createPagedResult } from "../utils/response";
 import { hashPassword } from "../utils/bcrypt";
 import { emailService } from "../utils/email";
+import { nextStaffNumber } from "./teacher.service";
 
 export class BursarService {
 
@@ -35,6 +36,7 @@ export class BursarService {
         email: request.email.toLowerCase(),
         passwordHash: hashedPassword,
         role: "Bursar",
+        staffNumber: await nextStaffNumber(schoolId),
         isActive: true,
         isVerified: true,
       },
@@ -54,6 +56,7 @@ export class BursarService {
       fullName: user.name,
       email: user.email,
       role: user.role,
+      staffNumber: user.staffNumber || "",
       isActive: user.isActive,
       createdAt: user.createdAt,
     }, "Bursar created successfully.");
@@ -95,6 +98,7 @@ export class BursarService {
         name: true,
         email: true,
         role: true,
+        staffNumber: true,
         profilePictureUrl: true,
         isActive: true,
         createdAt: true,
@@ -106,6 +110,7 @@ export class BursarService {
       fullName: b.name,
       email: b.email,
       role: b.role,
+      staffNumber: b.staffNumber || "",
       profilePictureUrl: b.profilePictureUrl || "",
       isActive: b.isActive,
       createdAt: b.createdAt,
