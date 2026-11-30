@@ -1,6 +1,7 @@
 import { prisma } from "../config/db";
 import { successResponse, failResponse } from "../utils/response";
 import { GradingService } from "./grading.service";
+import { AssessmentService } from "./assessment.service";
 import { formatOrdinal } from "../utils/ordinal";
 import { PdfGenerator } from "../utils/pdf-generator";
 import { ResultService } from "./result.service";
@@ -62,6 +63,7 @@ export class ReportCardService {
     }
 
     const gradingRulesResult = await GradingService.getGradingRules(schoolId, result.classId);
+    const { parts: assessmentParts } = await AssessmentService.layoutFor(schoolId, result.classId, termId);
 
     const formTeacherInfo = {
       name: result.class?.formTeacher?.fullName || "",
@@ -120,6 +122,7 @@ export class ReportCardService {
           firstCA: Number(s.firstCA),
           secondCA: Number(s.secondCA),
           exam: Number(s.exam),
+          breakdown: AssessmentService.breakdownOf(s, assessmentParts),
           total: Number(s.total),
           grade: s.grade,
           remark: formatOrdinal(pos),
@@ -127,6 +130,7 @@ export class ReportCardService {
         };
       }),
 
+      assessmentComponents: assessmentParts,
       gradingKey: (gradingRulesResult.data || []).map((g: any) => ({
         grade: g.grade,
         minScore: g.minScore,
@@ -151,11 +155,18 @@ export class ReportCardService {
     const psychomotor = data.psychomotorDomains || {};
     const show = (value: unknown) => (value === undefined || value === null || value === "" ? "-" : value);
 
+    // Columns follow the class's breakdown for the term; older data without one shows CA1/CA2/Exam
+    const parts: { key: string; name: string; maxScore: number }[] =
+      Array.isArray(data.assessmentComponents) && data.assessmentComponents.length > 0 ? data.assessmentComponents : AssessmentService.DefaultParts;
+    const markOf = (s: any, key: string) => {
+      const part = (s.breakdown || []).find((b: any) => b.key === key);
+      if (part) return part.score ?? "-";
+      return s[key] ?? "-";
+    };
+
     const grades = subjects.map((s: any, idx: number) => ({
       subjectName: s.subjectName,
-      ca1: s.firstCA,
-      ca2: s.secondCA,
-      exam: s.exam,
+      marks: parts.map((p) => markOf(s, p.key)),
       total: s.total,
       grade: s.grade,
       classAvg: typeof s.classAvg === "number" ? s.classAvg.toFixed(1) : "-",
@@ -183,6 +194,7 @@ export class ReportCardService {
       nextTermBegins: data.nextTermBegins || "TBD",
       studentPassport: data.passportUrl,
       grades,
+      assessmentColumns: parts.map((p) => ({ name: p.name, maxScore: p.maxScore })),
       gradingKey: data.gradingKey || GradingService.DefaultRules,
       totalStudentScore: data.totalScore,
       maxPossibleScore: subjects.length * 100,

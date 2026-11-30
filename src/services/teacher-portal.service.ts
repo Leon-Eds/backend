@@ -1,6 +1,7 @@
 import { prisma } from "../config/db";
 import { successResponse, failResponse } from "../utils/response";
 import { AnnouncementService } from "./announcement.service";
+import { AssessmentService } from "./assessment.service";
 
 /**
  * TeacherPortalService
@@ -347,7 +348,19 @@ export class TeacherPortalService {
         firstCA: true,
         secondCA: true,
         exam: true,
+        componentScores: true,
       },
+    });
+
+    // Progress for each part of the class's breakdown. A part counts as entered once it has a mark;
+    // scores from before breakdowns stored 0 for blanks, so for those only marks above 0 count.
+    const { parts } = await AssessmentService.layoutFor(schoolId, classId, termId);
+    const components = parts.map((p) => {
+      const entered = scores.filter((s) => {
+        const value = AssessmentService.valuesOf(s, parts)[p.key];
+        return value !== null && (s.componentScores !== null || value > 0);
+      }).length;
+      return { key: p.key, name: p.name, maxScore: p.maxScore, entered, progress: Math.round((entered / totalStudents) * 100) };
     });
 
     // Count students who have each component entered (score record exists with value > 0)
@@ -386,6 +399,7 @@ export class TeacherPortalService {
       ca1Progress,
       ca2Progress,
       examProgress,
+      components,
     }, "Score entry progress retrieved.");
   }
 

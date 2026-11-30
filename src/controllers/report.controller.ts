@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from "express";
 import { ReportService } from "../services/report.service";
 import PDFDocument from "pdfkit";
+import { AssessmentService } from "../services/assessment.service";
 
 export class ReportController {
 
@@ -147,8 +148,15 @@ export class ReportController {
           headers = ["Student Name", "Admission No", "Present", "Absent", "Rate"];
           rows = (data.students || []).map((s: any) => [s.studentName, s.admissionNumber, s.daysPresent.toString(), s.daysAbsent.toString(), s.attendanceRate]);
         } else if (reportType === "performance") {
-          headers = ["Student Name", "Subject", "CA1", "CA2", "Exam", "Total", "Grade"];
-          rows = (data.scores || []).map((s: any) => [s.studentName, s.subjectName, s.firstCA.toString(), s.secondCA.toString(), s.exam.toString(), s.total.toString(), s.grade]);
+          const parts = data.components || AssessmentService.DefaultParts;
+          headers = ["Student Name", "Subject", ...parts.map((p: any) => p.name), "Total", "Grade"];
+          rows = (data.scores || []).map((s: any) => [
+            s.studentName,
+            s.subjectName,
+            ...parts.map((p: any) => String((s.componentScores || {})[p.key] ?? s[p.key] ?? "")),
+            s.total.toString(),
+            s.grade,
+          ]);
         } else if (reportType === "feepayment") {
           headers = ["Student Name", "Class", "Due", "Paid", "Balance", "Status"];
           rows = (data.payments || []).map((p: any) => [p.studentName, p.className, p.amountDue.toString(), p.amountPaid.toString(), p.balance.toString(), p.status]);

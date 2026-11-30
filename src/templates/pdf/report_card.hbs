@@ -69,9 +69,9 @@
                     <thead>
                         <tr class="bg-[#053d26] text-white">
                             <th class="py-2.5 px-3 text-left w-[25%] border border-[#053d26] font-bold">SUBJECT</th>
-                            <th class="py-2.5 px-1 border border-[#053d26] font-bold leading-tight">CA 1<br/><span class="text-[9px] font-normal">(20)</span></th>
-                            <th class="py-2.5 px-1 border border-[#053d26] font-bold leading-tight">CA 2<br/><span class="text-[9px] font-normal">(20)</span></th>
-                            <th class="py-2.5 px-1 border border-[#053d26] font-bold leading-tight">EXAM<br/><span class="text-[9px] font-normal">(60)</span></th>
+                            {{#each assessmentColumns}}
+                            <th class="py-2.5 px-1 border border-[#053d26] font-bold leading-tight uppercase">{{this.name}}<br/><span class="text-[9px] font-normal">({{this.maxScore}})</span></th>
+                            {{/each}}
                             <th class="py-2.5 px-1 border border-[#053d26] font-bold leading-tight">TOTAL<br/><span class="text-[9px] font-normal">(100)</span></th>
                             <th class="py-2.5 px-1 border border-[#053d26] font-bold">GRADE</th>
                             <th class="py-2.5 px-1 border border-[#053d26] font-bold leading-tight">CLASS<br/>AVG</th>
@@ -83,9 +83,9 @@
                         {{#each grades}}
                         <tr class="{{this.rowBgClass}}">
                             <td class="py-2 px-3 text-left font-bold text-[#053d26] border border-gray-300">{{this.subjectName}}</td>
-                            <td class="py-2 px-1 border border-gray-300 text-gray-700">{{this.ca1}}</td>
-                            <td class="py-2 px-1 border border-gray-300 text-gray-700">{{this.ca2}}</td>
-                            <td class="py-2 px-1 border border-gray-300 text-gray-700">{{this.exam}}</td>
+                            {{#each this.marks}}
+                            <td class="py-2 px-1 border border-gray-300 text-gray-700">{{this}}</td>
+                            {{/each}}
                             <td class="py-2 px-1 border border-gray-300 font-black text-[#053d26]">{{this.total}}</td>
                             <td class="py-2 px-1 border border-gray-300 font-bold text-[#053d26]">{{this.grade}}</td>
                             <td class="py-2 px-1 border border-gray-300 text-gray-700">{{this.classAvg}}</td>

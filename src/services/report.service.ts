@@ -1,4 +1,5 @@
 import { prisma } from "../config/db";
+import { AssessmentService } from "./assessment.service";
 import { FeeStructureService } from "./fee-structure.service";
 import { successResponse, failResponse } from "../utils/response";
 import PDFDocument from "pdfkit";
@@ -177,6 +178,7 @@ export class ReportService {
       where,
       include: { student: true, subject: true },
     });
+    const { parts } = await AssessmentService.layoutFor(schoolId, classId, termId);
 
     if (scores.length === 0) {
       return successResponse({
@@ -185,6 +187,7 @@ export class ReportService {
         lowestScore: 0,
         passRate: "0%",
         gradeDistribution: {},
+        components: parts,
         scores: [],
       }, "No score records found.");
     }
@@ -208,6 +211,7 @@ export class ReportService {
       lowestScore,
       passRate: `${passRate}%`,
       gradeDistribution,
+      components: parts,
       scores: scores.map((s) => ({
         studentName: s.student.fullName,
         admissionNumber: s.student.admissionNumber,
@@ -215,6 +219,7 @@ export class ReportService {
         firstCA: Number(s.firstCA),
         secondCA: Number(s.secondCA),
         exam: Number(s.exam),
+        componentScores: AssessmentService.valuesOf(s, parts),
         total: Number(s.total),
         grade: s.grade,
       })),
@@ -557,17 +562,18 @@ export class ReportService {
         break;
 
       case "performance":
-        headers = ["Student Name", "Admission Number", "Subject Name", "CA1", "CA2", "Exam", "Total", "Grade"];
-        rows = (data.scores || []).map((s: any) => [
-          s.studentName,
-          s.admissionNumber,
-          s.subjectName,
-          s.firstCA.toString(),
-          s.secondCA.toString(),
-          s.exam.toString(),
-          s.total.toString(),
-          s.grade,
-        ]);
+        {
+          const parts = data.components || AssessmentService.DefaultParts;
+          headers = ["Student Name", "Admission Number", "Subject Name", ...parts.map((p: any) => p.name), "Total", "Grade"];
+          rows = (data.scores || []).map((s: any) => [
+            s.studentName,
+            s.admissionNumber,
+            s.subjectName,
+            ...parts.map((p: any) => String((s.componentScores || {})[p.key] ?? s[p.key] ?? "")),
+            s.total.toString(),
+            s.grade,
+          ]);
+        }
         break;
 
       case "feepayment":

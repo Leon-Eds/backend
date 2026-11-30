@@ -58,7 +58,8 @@ test("report card PDF uses the student's real result data, not placeholders", as
     assert.equal(templateData.grades[0].classAvg, "61.3"); // the subject's own class average
     assert.equal(templateData.grades[1].classAvg, "70.0");
     assert.equal(templateData.grades[0].pos, "3rd");
-    assert.equal(templateData.grades[0].ca1, 0);
+    assert.deepEqual(templateData.grades[0].marks, [0, 18, 55]); // no breakdown sent: CA1/CA2/Exam columns
+    assert.deepEqual(templateData.assessmentColumns.map((c: any) => c.name), ["CA1", "CA2", "Exam"]);
     assert.equal(templateData.teacherRemark, "-"); // no invented remark
     assert.equal(templateData.grades[1].remark, "Distinction"); // the school's own band remark
     assert.equal(templateData.grades[0].remark, "-"); // no remark sent, none invented

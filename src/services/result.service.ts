@@ -2,6 +2,7 @@ import { prisma } from "../config/db";
 import { successResponse, failResponse } from "../utils/response";
 import { FeeService } from "./fee.service";
 import { GradingService } from "./grading.service";
+import { AssessmentService } from "./assessment.service";
 import { formatOrdinal } from "../utils/ordinal";
 
 
@@ -571,6 +572,8 @@ export class ResultService {
 
     // The scale this class is graded on, for per-subject remarks and the grading key
     const { rules: gradingRules } = await GradingService.resolveRules(schoolId, result.classId);
+    // The parts this class's marks were entered in this term
+    const { parts: assessmentParts } = await AssessmentService.layoutFor(schoolId, result.classId, termId);
 
     const subjectScoresMapped = scores.map((s) => {
       const stats = subjectStatsMap.get(s.subjectId) || {
@@ -596,6 +599,7 @@ export class ResultService {
         firstCA: Number(s.firstCA),
         secondCA: Number(s.secondCA),
         exam: Number(s.exam),
+        breakdown: AssessmentService.breakdownOf(s, assessmentParts),
         total: Number(s.total),
         grade: s.grade,
         gradeRemark: GradingService.remarkFor(gradingRules, Number(s.total)),
@@ -736,6 +740,7 @@ export class ResultService {
       subjectScores: subjectScoresMapped,
 
       gradingKey: gradingRules,
+      assessmentComponents: assessmentParts,
     }, "Student result retrieved.");
   }
 

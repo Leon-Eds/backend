@@ -134,6 +134,7 @@ model School {
   subjects         Subject[]
   academicSessions AcademicSession[]
   gradingRules     GradingRule[]
+  assessmentComponents AssessmentComponent[]
   scores           Score[]
   results          Result[]
   feePayments      FeePayment[]
@@ -286,6 +287,7 @@ model Class {
   attendances        Attendance[]
   schemesOfWork      SchemeOfWork[]
   gradingRules       GradingRule[]
+  assessmentComponents AssessmentComponent[]
   enrollments         StudentEnrollment[] @relation("EnrollmentClass")
   promotedEnrollments StudentEnrollment[] @relation("EnrollmentPromotedToClass")
 
@@ -367,6 +369,7 @@ model Term {
 
   academicSession AcademicSession @relation(fields: [academicSessionId], references: [id], onDelete: Cascade)
   scores          Score[]
+  assessmentComponents AssessmentComponent[]
   results         Result[]
   feePayments     FeePayment[]
   feePaymentTransactions FeePaymentTransaction[]
@@ -418,6 +421,27 @@ model GradingRule {
   @@index([schoolId, classId])
 }
 
+/// The parts that make up a subject's 100 marks (e.g. CA1 20, Project 10, Exam 70).
+/// termId null: the school-wide breakdown (classId null) or a class's own one.
+/// termId set: the breakdown frozen for that class and term when its first score was saved.
+model AssessmentComponent {
+  id       String  @id @default(uuid()) @db.Uuid
+  schoolId String  @db.Uuid
+  classId  String? @db.Uuid
+  termId   String? @db.Uuid
+  key      String  @db.VarChar(40)
+  name     String  @db.VarChar(40)
+  maxScore Int
+  order    Int
+
+  school School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  class  Class? @relation(fields: [classId], references: [id], onDelete: Cascade)
+  term   Term?  @relation(fields: [termId], references: [id], onDelete: Cascade)
+
+  @@unique([schoolId, classId, termId, key])
+  @@index([schoolId, classId, termId])
+}
+
 model Score {
   id                 String   @id @default(uuid()) @db.Uuid
   schoolId           String   @db.Uuid
@@ -431,6 +455,9 @@ model Score {
   exam               Decimal  @db.Decimal(5, 2)
   total              Decimal  @db.Decimal(6, 2)
   grade              String   @db.VarChar(10)
+  /// Marks per assessment part, keyed by AssessmentComponent.key (null = not entered yet).
+  /// Null on scores entered before custom breakdowns; those use firstCA/secondCA/exam.
+  componentScores    Json?
   remark             String   @default("") @db.VarChar(200)
   subjectPosition    Int      @default(0)
   isLocked           Boolean  @default(false)

@@ -1,5 +1,6 @@
 import { prisma } from "../config/db";
 import { GradingService } from "./grading.service";
+import { AssessmentService, AssessmentPart } from "./assessment.service";
 import { TeacherPortalService } from "./teacher-portal.service";
 import { successResponse, failResponse } from "../utils/response";
 import { formatOrdinal } from "../utils/ordinal";
@@ -7,7 +8,7 @@ import { NotificationService } from "./notification.service";
 import { ResultService } from "./result.service";
 
 export class ScoreService {
-  private static mapToResponse(s: any, student: any, subjectName: string) {
+  private static mapToResponse(s: any, student: any, subjectName: string, parts: AssessmentPart[]) {
     const pos = s.subjectPosition || 0;
     return {
       id: s.id,
@@ -19,6 +20,7 @@ export class ScoreService {
       firstCA: Number(s.firstCA),
       secondCA: Number(s.secondCA),
       exam: Number(s.exam),
+      componentScores: AssessmentService.valuesOf(s, parts),
       total: Number(s.total),
       grade: s.grade,
       remark: formatOrdinal(pos),
@@ -126,7 +128,12 @@ export class ScoreService {
       return failResponse("Scores are locked. The class results have already been submitted for approval.");
     }
 
-    const total = request.firstCA + request.secondCA + request.exam;
+    const layout = await AssessmentService.layoutFor(schoolId, request.classId, request.termId);
+    const built = AssessmentService.buildEntry(layout.parts, request);
+    if (!built.ok) {
+      return failResponse(built.message);
+    }
+    const { componentScores, total, firstCA, secondCA, exam } = built.values;
     const grade = await GradingService.getGrade(schoolId, total, request.classId);
 
     const existing = await prisma.score.findFirst({
@@ -147,9 +154,10 @@ export class ScoreService {
       scoreRecord = await prisma.score.update({
         where: { id: existing.id },
         data: {
-          firstCA: request.firstCA,
-          secondCA: request.secondCA,
-          exam: request.exam,
+          firstCA,
+          secondCA,
+          exam,
+          componentScores,
           total,
           grade,
           remark: request.remark || "",
@@ -157,6 +165,9 @@ export class ScoreService {
         },
       });
     } else {
+      if (!layout.frozen) {
+        await AssessmentService.freezeLayout(schoolId, request.classId, request.termId, layout.parts);
+      }
       scoreRecord = await prisma.score.create({
         data: {
           schoolId,
@@ -165,9 +176,10 @@ export class ScoreService {
           classId: request.classId,
           termId: request.termId,
           academicSessionId: term.academicSessionId,
-          firstCA: request.firstCA,
-          secondCA: request.secondCA,
-          exam: request.exam,
+          firstCA,
+          secondCA,
+          exam,
+          componentScores,
           total,
           grade,
           remark: request.remark || "",
@@ -186,7 +198,7 @@ export class ScoreService {
     this.notifyFormTeacherIfComplete(schoolId, request.classId, request.termId);
 
     return successResponse(
-      this.mapToResponse(scoreRecord, student, subject.name),
+      this.mapToResponse(scoreRecord, student, subject.name, layout.parts),
       "Score entered successfully."
     );
   }
@@ -280,6 +292,18 @@ export class ScoreService {
     }
 
     const { rules: gradingRules } = await GradingService.resolveRules(schoolId, request.classId);
+    const layout = await AssessmentService.layoutFor(schoolId, request.classId, request.termId);
+
+    // Check every entry against the breakdown before saving any, so a bad row doesn't leave a half-saved sheet
+    const builtEntries = new Map<string, any>();
+    for (const entry of request.scores) {
+      const built = AssessmentService.buildEntry(layout.parts, entry);
+      if (!built.ok) {
+        return failResponse(built.message);
+      }
+      builtEntries.set(entry.studentId, built.values);
+    }
+    let layoutFrozen = layout.frozen;
 
     for (const entry of request.scores) {
       const student = await prisma.student.findFirst({
@@ -288,7 +312,7 @@ export class ScoreService {
 
       if (!student) continue;
 
-      const total = entry.firstCA + entry.secondCA + entry.exam;
+      const { componentScores, total, firstCA, secondCA, exam } = builtEntries.get(entry.studentId);
       const grade = GradingService.gradeFor(gradingRules, total);
 
       const existing = await prisma.score.findFirst({
@@ -307,9 +331,10 @@ export class ScoreService {
         scoreRecord = await prisma.score.update({
           where: { id: existing.id },
           data: {
-            firstCA: entry.firstCA,
-            secondCA: entry.secondCA,
-            exam: entry.exam,
+            firstCA,
+            secondCA,
+            exam,
+            componentScores,
             total,
             grade,
             remark: entry.remark || "",
@@ -317,6 +342,10 @@ export class ScoreService {
           },
         });
       } else {
+        if (!layoutFrozen) {
+          await AssessmentService.freezeLayout(schoolId, request.classId, request.termId, layout.parts);
+          layoutFrozen = true;
+        }
         scoreRecord = await prisma.score.create({
           data: {
             schoolId,
@@ -325,9 +354,10 @@ export class ScoreService {
             classId: request.classId,
             termId: request.termId,
             academicSessionId: term.academicSessionId,
-            firstCA: entry.firstCA,
-            secondCA: entry.secondCA,
-            exam: entry.exam,
+            firstCA,
+            secondCA,
+            exam,
+            componentScores,
             total,
             grade,
             remark: entry.remark || "",
@@ -336,7 +366,7 @@ export class ScoreService {
         });
       }
 
-      responses.push(this.mapToResponse(scoreRecord, student, subject.name));
+      responses.push(this.mapToResponse(scoreRecord, student, subject.name, layout.parts));
     }
 
     // Recompute subject positions
@@ -391,6 +421,8 @@ export class ScoreService {
       },
     });
 
+    const layout = await AssessmentService.layoutFor(schoolId, classId, termId);
+
     const scoresMapped = scores.map((s) => {
       const pos = s.subjectPosition || 0;
       return {
@@ -403,6 +435,7 @@ export class ScoreService {
         firstCA: Number(s.firstCA),
         secondCA: Number(s.secondCA),
         exam: Number(s.exam),
+        componentScores: AssessmentService.valuesOf(s, layout.parts),
         total: Number(s.total),
         grade: s.grade,
         remark: formatOrdinal(pos),
@@ -417,6 +450,9 @@ export class ScoreService {
       subjectName: subject.name,
       termName: term.termNumber,
       sessionName: term.academicSession.name,
+      // The parts this sheet is entered in, and whether they're fixed for the term because scores exist
+      components: layout.parts,
+      componentsFrozen: layout.frozen,
       scores: scoresMapped,
     }, "Score sheet retrieved.");
   }
@@ -446,6 +482,12 @@ export class ScoreService {
       },
     });
 
+    // Breakdown per class the scores were entered in (a student may have moved class)
+    const partsByClass = new Map<string, AssessmentPart[]>();
+    for (const classId of new Set(scores.map((s) => s.classId))) {
+      partsByClass.set(classId, (await AssessmentService.layoutFor(schoolId, classId, termId)).parts);
+    }
+
     const response = scores.map((s) => {
       const pos = s.subjectPosition || 0;
       return {
@@ -458,6 +500,7 @@ export class ScoreService {
         firstCA: Number(s.firstCA),
         secondCA: Number(s.secondCA),
         exam: Number(s.exam),
+        breakdown: AssessmentService.breakdownOf(s, partsByClass.get(s.classId) || AssessmentService.DefaultParts),
         total: Number(s.total),
         grade: s.grade,
         remark: formatOrdinal(pos),
