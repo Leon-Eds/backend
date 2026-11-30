@@ -38,6 +38,10 @@ const router = Router();
  *             required:
  *               - rules
  *             properties:
+ *               classId:
+ *                 type: string
+ *                 nullable: true
+ *                 description: Omit for the school-wide scale; a class ID sets that class's own scale
  *               rules:
  *                 type: array
  *                 items:
@@ -49,7 +53,7 @@ const router = Router();
  *                   properties:
  *                     grade:
  *                       type: string
- *                       enum: [A, B, C, D, E, F]
+ *                       description: Free-text label such as A, A1, B+
  *                     minScore:
  *                       type: integer
  *                     maxScore:
@@ -66,11 +70,17 @@ router.post("/rules", authMiddleware(["SchoolAdmin"]), requireSchoolId, validate
  * @swagger
  * /api/grading/rules:
  *   get:
- *     summary: Retrieve the current grading rules (SchoolAdmin/Teacher)
+ *     summary: Retrieve the grading rules in force, for the school or a class (SchoolAdmin/Teacher)
  *     tags: [Grading]
  *     security:
  *       - bearerAuth: []
  *     parameters:
+ *       - in: query
+ *         name: classId
+ *         required: false
+ *         schema:
+ *           type: string
+ *         description: Return the scale that applies to this class (its own, else the school-wide one)
  *       - in: header
  *         name: School-Id
  *         required: true
@@ -82,5 +92,39 @@ router.post("/rules", authMiddleware(["SchoolAdmin"]), requireSchoolId, validate
  *         description: Grading rules retrieved successfully
  */
 router.get("/rules", authMiddleware(["SchoolAdmin", "Teacher"]), requireSchoolId, GradingController.getGradingRules);
+
+/**
+ * @swagger
+ * /api/grading/rules/classes:
+ *   get:
+ *     summary: List classes that have their own grading rules (SchoolAdmin only)
+ *     tags: [Grading]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Class IDs with custom grading rules
+ */
+router.get("/rules/classes", authMiddleware(["SchoolAdmin"]), requireSchoolId, GradingController.getClassOverrides);
+
+/**
+ * @swagger
+ * /api/grading/rules/classes/{classId}:
+ *   delete:
+ *     summary: Remove a class's own grading rules so it uses the school-wide scale (SchoolAdmin only)
+ *     tags: [Grading]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: classId
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Class reverted to the school-wide scale
+ */
+router.delete("/rules/classes/:classId", authMiddleware(["SchoolAdmin"]), requireSchoolId, GradingController.clearClassRules);
 
 export default router;

@@ -1,6 +1,7 @@
 import { prisma } from "../config/db";
 import { successResponse, failResponse } from "../utils/response";
 import { FeeService } from "./fee.service";
+import { GradingService } from "./grading.service";
 import { formatOrdinal } from "../utils/ordinal";
 
 
@@ -568,6 +569,9 @@ export class ResultService {
       subjectStatsMap.set(subId, { classAvg, high, low });
     }
 
+    // The scale this class is graded on, for per-subject remarks and the grading key
+    const { rules: gradingRules } = await GradingService.resolveRules(schoolId, result.classId);
+
     const subjectScoresMapped = scores.map((s) => {
       const stats = subjectStatsMap.get(s.subjectId) || {
         classAvg: Number(s.total),
@@ -594,6 +598,7 @@ export class ResultService {
         exam: Number(s.exam),
         total: Number(s.total),
         grade: s.grade,
+        gradeRemark: GradingService.remarkFor(gradingRules, Number(s.total)),
         remark: formatOrdinal(pos),
         subjectPosition: pos,
         classAvg: stats.classAvg,
@@ -729,6 +734,8 @@ export class ResultService {
 
       // 3. Subject-Level Stats
       subjectScores: subjectScoresMapped,
+
+      gradingKey: gradingRules,
     }, "Student result retrieved.");
   }
 

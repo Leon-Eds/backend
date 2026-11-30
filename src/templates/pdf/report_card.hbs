@@ -108,12 +108,9 @@
             <div class="mt-4 pb-4">
                 <h4 class="text-xs font-bold text-[#053d26] mb-2">Grading Key</h4>
                 <div class="flex flex-wrap gap-x-8 gap-y-2 text-[11px] text-gray-600 font-medium">
-                    <div><span class="font-bold text-[#053d26]">A</span> 70-100 (Excellent)</div>
-                    <div><span class="font-bold text-[#053d26]">B</span> 60-69 (Very Good)</div>
-                    <div><span class="font-bold text-[#053d26]">C</span> 50-59 (Good)</div>
-                    <div><span class="font-bold text-[#053d26]">D</span> 45-49 (Fair)</div>
-                    <div><span class="font-bold text-[#053d26]">E</span> 40-44 (Poor)</div>
-                    <div><span class="font-bold text-[#053d26]">F</span> 0-39 (Fail)</div>
+                    {{#each gradingKey}}
+                    <div><span class="font-bold text-[#053d26]">{{this.grade}}</span> {{this.minScore}}-{{this.maxScore}}{{#if this.remark}} ({{this.remark}}){{/if}}</div>
+                    {{/each}}
                 </div>
             </div>
         </div>

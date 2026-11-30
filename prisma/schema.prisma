@@ -63,15 +63,6 @@ enum ResultStatus {
   Published
 }
 
-enum Grade {
-  A
-  B
-  C
-  D
-  E
-  F
-}
-
 enum PaymentStatus {
   Pending
   Cleared
@@ -294,6 +285,7 @@ model Class {
   results            Result[]
   attendances        Attendance[]
   schemesOfWork      SchemeOfWork[]
+  gradingRules       GradingRule[]
   enrollments         StudentEnrollment[] @relation("EnrollmentClass")
   promotedEnrollments StudentEnrollment[] @relation("EnrollmentPromotedToClass")
 
@@ -409,17 +401,21 @@ model ClassSubject {
   @@unique([classId, subjectId])
 }
 
+/// Rules with classId = null are the school-wide scale; rules with a classId override it for that class
 model GradingRule {
-  id       String @id @default(uuid()) @db.Uuid
-  schoolId String @db.Uuid
-  grade    Grade
+  id       String  @id @default(uuid()) @db.Uuid
+  schoolId String  @db.Uuid
+  classId  String? @db.Uuid
+  grade    String  @db.VarChar(10)
   minScore Int
   maxScore Int
-  remark   String @default("") @db.VarChar(100)
+  remark   String  @default("") @db.VarChar(100)
 
   school School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  class  Class? @relation(fields: [classId], references: [id], onDelete: Cascade)
 
-  @@unique([schoolId, grade])
+  @@unique([schoolId, classId, grade])
+  @@index([schoolId, classId])
 }
 
 model Score {
@@ -434,7 +430,7 @@ model Score {
   secondCA           Decimal  @db.Decimal(5, 2)
   exam               Decimal  @db.Decimal(5, 2)
   total              Decimal  @db.Decimal(6, 2)
-  grade              Grade
+  grade              String   @db.VarChar(10)
   remark             String   @default("") @db.VarChar(200)
   subjectPosition    Int      @default(0)
   isLocked           Boolean  @default(false)

@@ -127,7 +127,7 @@ export class ScoreService {
     }
 
     const total = request.firstCA + request.secondCA + request.exam;
-    const grade = await GradingService.getGrade(schoolId, total);
+    const grade = await GradingService.getGrade(schoolId, total, request.classId);
 
     const existing = await prisma.score.findFirst({
       where: {
@@ -279,6 +279,8 @@ export class ScoreService {
       return failResponse("Scores are locked. The class results have already been submitted for approval.");
     }
 
+    const { rules: gradingRules } = await GradingService.resolveRules(schoolId, request.classId);
+
     for (const entry of request.scores) {
       const student = await prisma.student.findFirst({
         where: { id: entry.studentId, schoolId, classId: request.classId, status: "Active" },
@@ -287,7 +289,7 @@ export class ScoreService {
       if (!student) continue;
 
       const total = entry.firstCA + entry.secondCA + entry.exam;
-      const grade = await GradingService.getGrade(schoolId, total);
+      const grade = GradingService.gradeFor(gradingRules, total);
 
       const existing = await prisma.score.findFirst({
         where: {

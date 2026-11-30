@@ -61,7 +61,7 @@ export class ReportCardService {
       subjectTotalsMap.set(sc.subjectId, arr);
     }
 
-    const gradingRulesResult = await GradingService.getGradingRules(schoolId);
+    const gradingRulesResult = await GradingService.getGradingRules(schoolId, result.classId);
 
     const formTeacherInfo = {
       name: result.class?.formTeacher?.fullName || "",
@@ -160,7 +160,7 @@ export class ReportCardService {
       grade: s.grade,
       classAvg: typeof s.classAvg === "number" ? s.classAvg.toFixed(1) : "-",
       pos: s.subjectPosition ? formatOrdinal(s.subjectPosition) : "-",
-      remark: s.grade === "A" ? "Excellent" : s.grade === "B" ? "Very Good" : s.grade === "C" ? "Good" : s.grade === "D" ? "Fair" : s.grade === "E" ? "Poor" : "Fail",
+      remark: s.gradeRemark || "-",
       rowBgClass: idx % 2 === 0 ? "bg-[#f8fafc]" : "bg-white",
     }));
 
@@ -183,6 +183,7 @@ export class ReportCardService {
       nextTermBegins: data.nextTermBegins || "TBD",
       studentPassport: data.passportUrl,
       grades,
+      gradingKey: data.gradingKey || GradingService.DefaultRules,
       totalStudentScore: data.totalScore,
       maxPossibleScore: subjects.length * 100,
       averageScore: Number(data.average || 0).toFixed(1),
