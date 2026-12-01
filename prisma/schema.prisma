@@ -124,6 +124,7 @@ model School {
   staffLateAfter            String             @default("08:00") @db.VarChar(5) /// HH:MM in the school's time zone
   staffWorkDays             Int[]              @default([1, 2, 3, 4, 5]) /// Days staff are expected in, 0 = Sunday ... 6 = Saturday
   timeZone                  String             @default("Africa/Lagos") @db.VarChar(64) /// IANA time zone used for staff check-in times
+  gradingGuideDismissedAt   DateTime?          /// Set when an admin skips the "set up grading" banner; hides it for the whole school
 
   plan             PaymentPlan?       @relation(fields: [planId], references: [id], onDelete: SetNull)
 

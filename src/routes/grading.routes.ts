@@ -127,4 +127,32 @@ router.get("/rules/classes", authMiddleware(["SchoolAdmin"]), requireSchoolId, G
  */
 router.delete("/rules/classes/:classId", authMiddleware(["SchoolAdmin"]), requireSchoolId, GradingController.clearClassRules);
 
+/**
+ * @swagger
+ * /api/grading/guide:
+ *   get:
+ *     summary: Whether to show admins the "set up grading" banner (SchoolAdmin only)
+ *     tags: [Grading]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: "{ show, dismissed, hasGradingScale, hasScoreBreakdown }"
+ */
+router.get("/guide", authMiddleware(["SchoolAdmin"]), requireSchoolId, GradingController.getGuide);
+
+/**
+ * @swagger
+ * /api/grading/guide/dismiss:
+ *   post:
+ *     summary: Skip the "set up grading" banner for the whole school (SchoolAdmin only)
+ *     tags: [Grading]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Banner hidden for every admin at the school
+ */
+router.post("/guide/dismiss", authMiddleware(["SchoolAdmin"]), requireSchoolId, GradingController.dismissGuide);
+
 export default router;

@@ -56,4 +56,22 @@ export class GradingController {
       next(error);
     }
   }
+
+  static async getGuide(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+    try {
+      const result = await GradingService.getGuide(req.schoolId!);
+      return res.status(200).json(result);
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  static async dismissGuide(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+    try {
+      const result = await GradingService.dismissGuide(req.schoolId!);
+      return res.status(200).json(result);
+    } catch (error) {
+      next(error);
+    }
+  }
 }

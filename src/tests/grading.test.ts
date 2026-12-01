@@ -125,3 +125,25 @@ test("changing the school-wide scale regrades only unlocked scores in classes wi
     (prisma.score as any).updateMany = originals.scoreUpdateMany;
   }
 });
+
+test("the set-up-grading banner shows until the school skips it or sets up both scale and breakdown", async () => {
+  const p = prisma as any;
+  const originals = { school: p.school.findUnique, rules: p.gradingRule.count, parts: p.assessmentComponent.count };
+  const show = async (dismissedAt: Date | null, rules: number, parts: number) => {
+    p.school.findUnique = async () => ({ gradingGuideDismissedAt: dismissedAt });
+    p.gradingRule.count = async () => rules;
+    p.assessmentComponent.count = async () => parts;
+    return (await GradingService.getGuide(SCHOOL_ID)).data?.show;
+  };
+  try {
+    assert.equal(await show(null, 0, 0), true);
+    assert.equal(await show(null, 6, 0), true); // breakdown still to do
+    assert.equal(await show(null, 0, 3), true); // scale still to do
+    assert.equal(await show(null, 6, 3), false);
+    assert.equal(await show(new Date(), 0, 0), false); // skipped by an admin at the school
+  } finally {
+    p.school.findUnique = originals.school;
+    p.gradingRule.count = originals.rules;
+    p.assessmentComponent.count = originals.parts;
+  }
+});

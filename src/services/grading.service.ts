@@ -150,6 +150,31 @@ export class GradingService {
   }
 
   /**
+   * Whether to show admins the "set up grading" banner: until someone at the school skips it,
+   * or the school has set up both its own grading scale and its own score breakdown.
+   */
+  static async getGuide(schoolId: string) {
+    const [school, ruleCount, partCount] = await Promise.all([
+      prisma.school.findUnique({ where: { id: schoolId }, select: { gradingGuideDismissedAt: true } }),
+      prisma.gradingRule.count({ where: { schoolId } }),
+      prisma.assessmentComponent.count({ where: { schoolId, termId: null } }),
+    ]);
+    const hasGradingScale = ruleCount > 0;
+    const hasScoreBreakdown = partCount > 0;
+    const dismissed = !!school?.gradingGuideDismissedAt;
+    return successResponse(
+      { show: !dismissed && !(hasGradingScale && hasScoreBreakdown), dismissed, hasGradingScale, hasScoreBreakdown },
+      "Grading guide status retrieved."
+    );
+  }
+
+  /** Skip the banner for every admin at the school. */
+  static async dismissGuide(schoolId: string) {
+    await prisma.school.update({ where: { id: schoolId }, data: { gradingGuideDismissedAt: new Date() } });
+    return successResponse(true, "Grading guide dismissed.");
+  }
+
+  /**
    * Recompute grades for scores that have not been submitted yet (submitting results locks
    * their scores). With a classId only that class is regraded; without one, every class
    * that follows the school-wide scale is.
