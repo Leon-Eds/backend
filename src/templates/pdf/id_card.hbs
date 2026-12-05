@@ -202,8 +202,8 @@
     {{#if preview}}
     <!-- Preview only: tiled watermark over both sides; the QR code above is also a dummy -->
     <div style="position: fixed; inset: 0; z-index: 100; pointer-events: none; overflow: hidden;">
-        <div style="position: absolute; top: -50%; left: -50%; width: 200%; height: 200%; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 22px 36px; transform: rotate(-30deg);">
-            {{#each previewMarks}}<span style="font-family: 'Inter', sans-serif; font-weight: 900; font-size: 22px; letter-spacing: 3px; color: rgba(220, 38, 38, 0.32); white-space: nowrap;">PREVIEW · NOT VALID</span>{{/each}}
+        <div style="position: absolute; top: -50%; left: -50%; width: 200%; height: 200%; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 64px 96px; transform: rotate(-30deg);">
+            {{#each previewMarks}}<span style="font-family: 'Inter', sans-serif; font-weight: 900; font-size: 18px; letter-spacing: 3px; color: rgba(220, 38, 38, 0.16); white-space: nowrap;">PREVIEW · NOT VALID</span>{{/each}}
         </div>
     </div>
     {{/if}}

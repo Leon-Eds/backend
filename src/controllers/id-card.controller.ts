@@ -189,7 +189,7 @@ export class IdCardController {
     try {
       const user = await prisma.user.findUnique({ where: { id: req.user!.id }, select: { id: true, email: true } });
       if (!user) return res.status(404).json(failResponse("User not found."));
-      const result = await IdCardOrderService.createOrder(req.schoolId!, user, req.body.type);
+      const result = await IdCardOrderService.createOrder(req.schoolId!, user, req.body.type, req.body.groups);
       return res.status(result.success ? 201 : 400).json(result);
     } catch (error) {
       next(error);

@@ -94,8 +94,12 @@ test("the webhook sends ID card payments to the order service", async () => {
 });
 
 test("order and print-status requests are validated", () => {
-  assert.equal(createIdCardOrderSchema.safeParse({ type: "Virtual" }).success, true);
-  assert.equal(createIdCardOrderSchema.safeParse({ type: "Free" }).success, false);
+  assert.equal(createIdCardOrderSchema.safeParse({ type: "Virtual", groups: ["Student"] }).success, true);
+  assert.deepEqual(createIdCardOrderSchema.parse({ type: "Physical", groups: ["Staff", "Staff", "Admin"] }).groups, ["Staff", "Admin"]);
+  assert.equal(createIdCardOrderSchema.safeParse({ type: "Virtual", groups: [] }).success, false); // must pick a group
+  assert.equal(createIdCardOrderSchema.safeParse({ type: "Virtual" }).success, false);
+  assert.equal(createIdCardOrderSchema.safeParse({ type: "Virtual", groups: ["Parent"] }).success, false);
+  assert.equal(createIdCardOrderSchema.safeParse({ type: "Free", groups: ["Student"] }).success, false);
   assert.equal(setIdCardPrintStatusSchema.safeParse({ printStatus: "Delivered" }).success, true);
   assert.equal(setIdCardPrintStatusSchema.safeParse({ printStatus: "NotRequired" }).success, false);
 });

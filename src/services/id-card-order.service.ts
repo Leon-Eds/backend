@@ -92,18 +92,19 @@ export class IdCardOrderService {
     );
   }
 
-  /** Create an order for everyone not yet paid for and start the Paystack payment. */
-  static async createOrder(schoolId: string, user: { id: string; email: string }, type: IdCardOrderType) {
+  /** Create an order for the chosen groups' unpaid cards and start the Paystack payment. */
+  static async createOrder(schoolId: string, user: { id: string; email: string }, type: IdCardOrderType, groups: HolderRef["type"][]) {
     const state = await this.unpaidHolders(schoolId);
     if (!state) return failResponse("Set a current academic session before paying for ID cards.");
-    if (state.unpaid.length === 0) return failResponse("Every ID card for this session is already paid for.");
+    const unpaid = state.unpaid.filter((h) => groups.includes(h.type));
+    if (unpaid.length === 0) return failResponse("Every ID card in the groups you chose is already paid for this session.");
 
     const settings = await IdCardAdminService.settings();
     const unitPrice = type === "Physical" ? settings.physicalCardPrice : settings.virtualCardPrice;
-    const totalAmount = unitPrice * state.unpaid.length;
+    const totalAmount = unitPrice * unpaid.length;
     if (totalAmount <= 0) return failResponse("ID card prices have not been set yet. Contact LeonEd.");
 
-    const count = (t: HolderRef["type"]) => state.unpaid.filter((h) => h.type === t).length;
+    const count = (t: HolderRef["type"]) => unpaid.filter((h) => h.type === t).length;
     const reference = `${ORDER_REFERENCE_PREFIX}${Date.now().toString(36)}-${crypto.randomBytes(6).toString("hex")}`;
     const order = await prisma.idCardOrder.create({
       data: {
@@ -116,7 +117,7 @@ export class IdCardOrderService {
         unitPrice,
         totalAmount,
         reference,
-        holders: state.unpaid as any,
+        holders: unpaid as any,
         createdById: user.id,
       },
     });

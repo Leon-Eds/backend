@@ -33,7 +33,7 @@ interface CardHolder {
 
 // A card is 3.375in × 5.375in (324 × 516 CSS px); the template lays front and back side by side with 20px padding
 const CARD_VIEWPORT = { width: 712, height: 556 };
-const PREVIEW_MARKS = Array.from({ length: 80 });
+const PREVIEW_MARKS = Array.from({ length: 40 });
 
 const formatDate = (d: Date) => new Date(d).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
 const safeName = (s: string) => s.replace(/[^A-Za-z0-9._-]+/g, "_").replace(/^_+|_+$/g, "") || "card";

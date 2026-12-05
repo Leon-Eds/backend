@@ -23,6 +23,12 @@ export const renderIdCardBatchSchema = z.object({
 
 export const createIdCardOrderSchema = z.object({
   type: z.enum(["Virtual", "Physical"]),
+  // Which groups to pay for; at least one
+  groups: z
+    .array(z.enum(["Admin", "Staff", "Student"]))
+    .min(1, "Choose at least one group to pay for")
+    .max(3)
+    .transform((g) => [...new Set(g)]),
 });
 
 export const setIdCardPrintStatusSchema = z.object({

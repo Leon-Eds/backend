@@ -154,7 +154,7 @@ router.get("/school", ...schoolAdmin, IdCardController.schoolQuote);
  * @swagger
  * /api/id-cards/school/orders:
  *   post:
- *     summary: Start a Paystack payment for every card not yet paid for this session (SchoolAdmin only)
+ *     summary: Start a Paystack payment for the chosen groups' cards not yet paid for this session (SchoolAdmin only)
  *     tags: [ID Cards]
  *     security:
  *       - bearerAuth: []
@@ -168,6 +168,11 @@ router.get("/school", ...schoolAdmin, IdCardController.schoolQuote);
  *               type:
  *                 type: string
  *                 enum: [Virtual, Physical]
+ *               groups:
+ *                 type: array
+ *                 items:
+ *                   type: string
+ *                   enum: [Admin, Staff, Student]
  *     responses:
  *       201:
  *         description: "{ orderId, reference, authorizationUrl }"
