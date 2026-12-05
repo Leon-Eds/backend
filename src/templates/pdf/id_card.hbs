@@ -185,7 +185,12 @@
             </svg>
             
             <div class="bg-white p-1 rounded-md z-10 shadow-sm relative mb-0.5 border border-gray-100">
-                <img src="{{qrCodeImage}}" alt="QR Code" style="width: 76px; height: 76px;" />
+                <img src="{{qrCodeImage}}" alt="QR Code" style="width: 76px; height: 76px;{{#if preview}} filter: blur(2.5px);{{/if}}" />
+                {{#if preview}}
+                <div class="absolute inset-0 flex items-center justify-center">
+                    <span style="background: rgba(220, 38, 38, 0.92); color: white; font-weight: 900; font-size: 11px; letter-spacing: 2px; padding: 3px 8px; transform: rotate(-30deg);">PREVIEW</span>
+                </div>
+                {{/if}}
             </div>
             
             <p class="text-[8px] text-white font-medium z-10 tracking-widest uppercase opacity-90 relative">
@@ -193,6 +198,15 @@
             </p>
         </div>
     </div>
+
+    {{#if preview}}
+    <!-- Preview only: tiled watermark over both sides; the QR code above is also a dummy -->
+    <div style="position: fixed; inset: 0; z-index: 100; pointer-events: none; overflow: hidden;">
+        <div style="position: absolute; top: -50%; left: -50%; width: 200%; height: 200%; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 22px 36px; transform: rotate(-30deg);">
+            {{#each previewMarks}}<span style="font-family: 'Inter', sans-serif; font-weight: 900; font-size: 22px; letter-spacing: 3px; color: rgba(220, 38, 38, 0.32); white-space: nowrap;">PREVIEW · NOT VALID</span>{{/each}}
+        </div>
+    </div>
+    {{/if}}
 
 </body>
 </html>

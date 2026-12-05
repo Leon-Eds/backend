@@ -1,6 +1,7 @@
 import { Response, NextFunction } from "express";
 import { AuthenticatedRequest } from "../types";
 import { AttendanceService } from "../services/attendance.service";
+import { IdCardService } from "../services/id-card.service";
 
 export class AttendanceController {
 
@@ -89,6 +90,11 @@ export class AttendanceController {
       const schoolId = req.schoolId!;
       const userId = req.user?.id!;
       const userRole = req.user?.role!;
+
+      const card = await IdCardService.checkScan(schoolId, "student", req.body.admissionNumber, req.body.qr);
+      if (!card.ok) {
+        return res.status(400).json({ success: false, message: card.message });
+      }
 
       const result = await AttendanceService.recordScanAttendance(
         schoolId,

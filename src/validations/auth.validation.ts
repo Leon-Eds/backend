@@ -12,7 +12,6 @@ export const registerSchoolSchema = z.object({
   password: z.string().min(6, "Password must be at least 6 characters long"),
   phone: z.string().max(30).optional().default(""),
   address: z.string().max(500).optional().default(""),
-  subscriptionPlan: z.enum(["Free", "Plus", "Premium"]).optional().default("Free"),
   schoolType: z.string().max(100).optional().nullable(),
   city: z.string().max(100).optional().nullable(),
   state: z.string().max(100).optional().nullable(),

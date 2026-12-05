@@ -78,8 +78,8 @@ export const emailService = {
   /**
    * Send Welcome Email to School Admin upon Registration
    */
-  async sendSchoolWelcomeEmail(to: string, adminName: string, schoolName: string, slug: string, plan: string) {
-    const { subject, html } = emailTemplates.getSchoolWelcome(adminName, schoolName, slug, plan);
+  async sendSchoolWelcomeEmail(to: string, adminName: string, schoolName: string, slug: string) {
+    const { subject, html } = emailTemplates.getSchoolWelcome(adminName, schoolName, slug);
     return sendMail(to, subject, html);
   },
 
@@ -175,49 +175,10 @@ export const emailService = {
   },
 
   /**
-   * Send Subscription Welcome/Active Email
+   * Tell a super admin that a school has paid for its ID cards
    */
-  async sendSubscriptionWelcomeEmail(
-    to: string,
-    adminName: string,
-    schoolName: string,
-    planName: string,
-    amount: string,
-    maxTeachers: number,
-    maxStudents: number,
-    endedAt: Date | null
-  ) {
-    const { subject, html } = emailTemplates.getSubscriptionWelcome(adminName, schoolName, planName, amount, maxTeachers, maxStudents, endedAt);
-    return sendMail(to, subject, html);
-  },
-
-  /**
-   * Send Subscription Renewal Reminder Email
-   */
-  async sendSubscriptionRenewalReminderEmail(
-    to: string,
-    adminName: string,
-    schoolName: string,
-    planName: string,
-    endedAt: Date,
-    amount: string
-  ) {
-    const { subject, html } = emailTemplates.getSubscriptionRenewalReminder(adminName, schoolName, planName, endedAt, amount);
-    return sendMail(to, subject, html);
-  },
-
-  /**
-   * Send Subscription Downgrade Email
-   */
-  async sendSubscriptionDowngradedEmail(
-    to: string,
-    adminName: string,
-    schoolName: string,
-    planName: string,
-    maxTeachers: number,
-    maxStudents: number
-  ) {
-    const { subject, html } = emailTemplates.getSubscriptionDowngradedNotification(adminName, schoolName, planName, maxTeachers, maxStudents);
+  async sendIdCardOrderPaidEmail(to: string, adminName: string, order: Parameters<typeof emailTemplates.getIdCardOrderPaid>[1]) {
+    const { subject, html } = emailTemplates.getIdCardOrderPaid(adminName, order);
     return sendMail(to, subject, html);
   },
 

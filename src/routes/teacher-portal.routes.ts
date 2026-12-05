@@ -2,10 +2,9 @@ import { Router } from "express";
 import { TeacherPortalController } from "../controllers/teacher-portal.controller";
 import { authMiddleware } from "../middlewares/auth.middleware";
 import { requireSchoolId } from "../middlewares/tenant.middleware";
-import { createRateLimiter } from "../middlewares/security.middleware";
 
+import { IdCardController } from "../controllers/id-card.controller";
 const router = Router();
-const staffCardPdfLimit = createRateLimiter({ windowMs: 60 * 60 * 1000, max: 30, keyPrefix: "staff-id-pdf-self" });
 
 // All routes require Teacher role + school context
 router.use(authMiddleware(["Teacher"]));
@@ -220,7 +219,7 @@ router.get("/profile", TeacherPortalController.getMyProfile);
  * @swagger
  * /api/teacher-portal/idcard/pdf:
  *   get:
- *     summary: Download the authenticated teacher's own staff ID card PDF
+ *     summary: No longer available; teachers preview their card at /api/id-cards/me/preview
  *     tags: [Teacher Portal]
  *     security:
  *       - bearerAuth: []
@@ -228,7 +227,7 @@ router.get("/profile", TeacherPortalController.getMyProfile);
  *       200:
  *         description: Staff ID card PDF
  */
-router.get("/idcard/pdf", staffCardPdfLimit, TeacherPortalController.downloadMyIdCardPdf);
+router.get("/idcard/pdf", IdCardController.myPdfBlocked);
 
 /**
  * @swagger

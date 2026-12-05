@@ -6,8 +6,10 @@ import { validateBody } from "../middlewares/validation.middleware";
 import { createTeacherSchema, updateTeacherSchema, assignTeacherSchema } from "../validations/teacher.validation";
 import { createRateLimiter } from "../middlewares/security.middleware";
 
+import { IdCardController } from "../controllers/id-card.controller";
 const router = Router();
 const pdfLimit = createRateLimiter({ windowMs: 60 * 60 * 1000, max: 30, keyPrefix: "staff-id-pdf" });
+const previewLimit = createRateLimiter({ windowMs: 60 * 60 * 1000, max: 120, keyPrefix: "staff-id-preview" });
 
 router.use(authMiddleware(["SuperAdmin", "SchoolAdmin"]));
 router.use(requireSchoolId);
@@ -87,7 +89,21 @@ router.get("/:id", TeacherController.getById);
  *       200:
  *         description: Staff ID card PDF
  */
-router.get("/:id/idcard/pdf", pdfLimit, TeacherController.downloadIdCardPdf);
+router.get("/:id/idcard/pdf", pdfLimit, IdCardController.teacherPdf);
+
+/**
+ * @swagger
+ * /api/teacher/{id}/idcard/preview:
+ *   get:
+ *     summary: Watermarked preview of a teacher's staff ID card (SchoolAdmin)
+ *     tags: [Teachers]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: PNG image of the card with a watermark and a QR code that doesn't scan
+ */
+router.get("/:id/idcard/preview", previewLimit, IdCardController.teacherPreview);
 
 /**
  * @swagger

@@ -7,6 +7,8 @@ export const scanStaffAttendanceSchema = z.object({
   date: dateString,
   // Explicit check-in or check-out (scanner buttons); omitted = automatic
   mode: z.enum(["checkIn", "checkOut"]).optional(),
+  // Raw text the camera read from the card's QR code; absent when the number was typed in
+  qr: z.string().max(500).optional(),
 });
 
 export const markStaffAttendanceSchema = z.object({

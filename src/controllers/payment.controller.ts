@@ -12,54 +12,6 @@ function constantTimeMatch(expected: string, provided: unknown): boolean {
 
 export class PaymentController {
   /**
-   * Subscribe school to a plan
-   */
-  static async subscribe(req: AuthenticatedRequest, res: Response, next: NextFunction) {
-    try {
-      const schoolId = req.schoolId || req.user?.schoolId;
-      if (!schoolId) {
-        return res.status(400).json({ success: false, message: "School ID not found in token claims." });
-      }
-
-      const { planId, callbackUrl } = req.body;
-      if (!planId) {
-        return res.status(400).json({ success: false, message: "planId is required." });
-      }
-
-      // Default callback URL if not provided
-      const finalCallbackUrl = callbackUrl || "https://leoned.app/subscription/callback";
-
-      const result = await PaymentService.initializeCheckout(schoolId, planId, finalCallbackUrl);
-      if (result.success) {
-        return res.status(200).json(result);
-      }
-      return res.status(400).json(result);
-    } catch (error) {
-      next(error);
-    }
-  }
-
-  /**
-   * Cancel subscription auto-renewal
-   */
-  static async cancel(req: AuthenticatedRequest, res: Response, next: NextFunction) {
-    try {
-      const schoolId = req.schoolId || req.user?.schoolId;
-      if (!schoolId) {
-        return res.status(400).json({ success: false, message: "School ID not found in token claims." });
-      }
-
-      const result = await PaymentService.cancelSubscription(schoolId);
-      if (result.success) {
-        return res.status(200).json(result);
-      }
-      return res.status(400).json(result);
-    } catch (error) {
-      next(error);
-    }
-  }
-
-  /**
    * Paystack webhook handler
    */
   static async webhook(req: AuthenticatedRequest, res: Response, next: NextFunction) {
@@ -94,34 +46,31 @@ export class PaymentController {
   }
 
   /**
-   * SuperAdmin manual upgrade
+   * SuperAdmin: schools whose Paystack subscription is still live
    */
-  static async manualUpgrade(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  static async liveSubscriptions(req: AuthenticatedRequest, res: Response, next: NextFunction) {
     try {
-      const { id } = req.params; // school ID
-      const { planId, durationMonths } = req.body;
-
-      if (!planId) {
-        return res.status(400).json({ success: false, message: "planId is required." });
-      }
-
-      const months = durationMonths ? parseInt(durationMonths, 10) : 1;
-      if (isNaN(months) || months <= 0) {
-        return res.status(400).json({ success: false, message: "durationMonths must be a positive integer." });
-      }
-
-      const result = await PaymentService.manualUpgrade(id, planId, months);
-      if (result.success) {
-        return res.status(200).json(result);
-      }
-      return res.status(400).json(result);
+      const result = await PaymentService.getLiveSubscriptions();
+      return res.status(200).json(result);
     } catch (error) {
       next(error);
     }
   }
 
   /**
-   * Cron endpoint to process expirations and renewals
+   * SuperAdmin: cancel every remaining Paystack subscription
+   */
+  static async retireSubscriptions(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+    try {
+      const result = await PaymentService.retireSubscriptions();
+      return res.status(200).json(result);
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * Scheduled job: cancels any Paystack subscription a school still has
    */
   static async cron(req: AuthenticatedRequest, res: Response, next: NextFunction) {
     try {
@@ -136,7 +85,7 @@ export class PaymentController {
         return res.status(403).json({ success: false, message: "Forbidden - Invalid cron secret" });
       }
 
-      const result = await PaymentService.runCronCheck();
+      const result = await PaymentService.retireSubscriptions();
       return res.status(200).json(result);
     } catch (error) {
       next(error);

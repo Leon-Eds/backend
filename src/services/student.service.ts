@@ -221,24 +221,10 @@ export class StudentService {
   static async createStudent(schoolId: string, request: any) {
     const school = await prisma.school.findUnique({
       where: { id: schoolId },
-      include: {
-        students: { select: { status: true } },
-        plan: true,
-      },
     });
 
     if (!school) {
       return failResponse("School not found.");
-    }
-
-    const activeCount = school.students.filter((s) => s.status === "Active").length;
-    const maxStudents = school.plan?.maxStudents ?? 100;
-
-    if (activeCount >= maxStudents) {
-      const planName = school.plan?.name || "Free";
-      return failResponse(
-        `Student limit reached. Your ${planName} plan allows max ${maxStudents} students. Upgrade your plan.`
-      );
     }
 
     const enrollmentClass = request.classId

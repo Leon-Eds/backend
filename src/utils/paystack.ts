@@ -17,89 +17,14 @@ class PaystackClient {
   }
 
   /**
-   * Create a plan on Paystack
-   * @param name Name of the plan
-   * @param amount Amount in NGN (will be converted to kobo)
-   * @returns The created plan details
-   */
-  async createPlan(name: string, amount: number) {
-    if (!PAYSTACK_SECRET_KEY) {
-      throw new Error("PAYSTACK_SECRET_KEY is not configured.");
-    }
-
-    try {
-      const response = await fetch(`${PAYSTACK_API_URL}/plan`, {
-        method: "POST",
-        headers: this.getHeaders(),
-        body: JSON.stringify({
-          name,
-          amount: Math.round(amount * 100), // convert to kobo
-          interval: "monthly",
-          currency: "NGN",
-        }),
-      });
-
-      const result = (await response.json()) as any;
-      if (!response.ok || !result.status) {
-        throw new Error(result.message || "Failed to create plan on Paystack");
-      }
-
-      return { success: true, data: result.data };
-    } catch (error: any) {
-      console.error("[PaystackClient] Create plan error:", error);
-      throw error;
-    }
-  }
-
-  /**
-   * Update a plan name on Paystack
-   * Note: Paystack does not allow changing the price of a plan once created.
-   * @param planCode Paystack plan code
-   * @param name New name of the plan
-   */
-  async updatePlan(planCode: string, name: string) {
-    if (!PAYSTACK_SECRET_KEY) {
-      throw new Error("PAYSTACK_SECRET_KEY is not configured.");
-    }
-
-    try {
-      const response = await fetch(`${PAYSTACK_API_URL}/plan/${planCode}`, {
-        method: "PUT",
-        headers: this.getHeaders(),
-        body: JSON.stringify({ name }),
-      });
-
-      const result = (await response.json()) as any;
-      if (!response.ok || !result.status) {
-        throw new Error(result.message || "Failed to update plan on Paystack");
-      }
-
-      return { success: true, data: result.data };
-    } catch (error: any) {
-      console.error("[PaystackClient] Update plan error:", error);
-      throw error;
-    }
-  }
-
-  /**
-   * Initialize a transaction on Paystack
+   * Start a one-off payment on Paystack
    * @param email Customer email
-   * @param amount Amount in NGN
-   * @param planCode Paystack plan code to subscribe to
+   * @param amount Amount in NGN (will be converted to kobo)
+   * @param reference Our unique reference for the payment
    * @param callbackUrl Redirect URL after payment
    * @param metadata Custom metadata
    */
-  async initializeTransaction(
-    email: string,
-    amount: number,
-    planCode: string,
-    callbackUrl: string,
-    metadata: any
-  ) {
-    if (!PAYSTACK_SECRET_KEY) {
-      throw new Error("PAYSTACK_SECRET_KEY is not configured.");
-    }
-
+  async initializeCharge(email: string, amount: number, reference: string, callbackUrl: string, metadata: any) {
     try {
       const response = await fetch(`${PAYSTACK_API_URL}/transaction/initialize`, {
         method: "POST",
@@ -107,7 +32,8 @@ class PaystackClient {
         body: JSON.stringify({
           email,
           amount: Math.round(amount * 100),
-          plan: planCode,
+          currency: "NGN",
+          reference,
           callback_url: callbackUrl,
           metadata,
         }),
@@ -118,9 +44,31 @@ class PaystackClient {
         throw new Error(result.message || "Failed to initialize Paystack transaction");
       }
 
-      return { success: true, data: result.data };
+      return { success: true, data: result.data as { authorization_url: string; access_code: string; reference: string } };
     } catch (error: any) {
       console.error("[PaystackClient] Initialize transaction error:", error);
+      throw error;
+    }
+  }
+
+  /**
+   * Look up a transaction's outcome on Paystack
+   * @param reference Transaction reference
+   */
+  async verifyTransaction(reference: string) {
+    try {
+      const response = await fetch(`${PAYSTACK_API_URL}/transaction/verify/${encodeURIComponent(reference)}`, {
+        headers: this.getHeaders(),
+      });
+
+      const result = (await response.json()) as any;
+      if (!response.ok || !result.status) {
+        throw new Error(result.message || "Failed to verify Paystack transaction");
+      }
+
+      return { success: true, data: result.data as { status: string; amount: number; currency: string; reference: string } };
+    } catch (error: any) {
+      console.error("[PaystackClient] Verify transaction error:", error);
       throw error;
     }
   }

@@ -18,5 +18,7 @@ export const scanAttendanceSchema = z.object({
   remarks: z.string().max(200).optional().default("Scanned QR Code"),
   // Explicit check-in or check-out (attendance officer buttons); omitted = automatic
   mode: z.enum(["checkIn", "checkOut"]).optional(),
+  // Raw text the camera read from the card's QR code; absent when the number was typed in
+  qr: z.string().max(500).optional(),
 });
 

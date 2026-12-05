@@ -2,7 +2,7 @@ import { Router } from "express";
 import { SchoolController } from "../controllers/school.controller";
 import { authMiddleware } from "../middlewares/auth.middleware";
 import { validateBody } from "../middlewares/validation.middleware";
-import { updateSchoolSchema, updateSchoolPlanSchema } from "../validations/school.validation";
+import { updateSchoolSchema } from "../validations/school.validation";
 
 const router = Router();
 
@@ -10,20 +10,8 @@ const router = Router();
  * @swagger
  * tags:
  *   name: Schools
- *   description: API for managing schools and subscription plans
+ *   description: API for managing schools
  */
-
-/**
- * @swagger
- * /api/school/plans:
- *   get:
- *     summary: Retrieve available subscription plans
- *     tags: [Schools]
- *     responses:
- *       200:
- *         description: List of subscription plans retrieved successfully
- */
-router.get("/plans", SchoolController.getPlans);
 
 /**
  * @swagger
@@ -157,41 +145,6 @@ router.get("/:id", authMiddleware(), SchoolController.getById);
  *         description: School not found
  */
 router.put("/:id", authMiddleware(["SuperAdmin", "SchoolAdmin"]), validateBody(updateSchoolSchema), SchoolController.update);
-
-/**
- * @swagger
- * /api/school/{id}/plan:
- *   put:
- *     summary: Update school subscription plan (SuperAdmin only)
- *     tags: [Schools]
- *     security:
- *       - bearerAuth: []
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         schema:
- *           type: string
- *         description: The school ID
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             type: object
- *             required:
- *               - subscriptionPlan
- *             properties:
- *               subscriptionPlan:
- *                 type: string
- *                 enum: [Free, Plus, Premium]
- *     responses:
- *       200:
- *         description: School subscription plan updated successfully
- *       404:
- *         description: School not found
- */
-router.put("/:id/plan", authMiddleware(["SuperAdmin"]), validateBody(updateSchoolPlanSchema), SchoolController.updatePlan);
 
 /**
  * @swagger

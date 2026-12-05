@@ -27,7 +27,6 @@ export class AuthService {
         profilePictureUrl: user.profilePictureUrl || "",
         schoolLogoUrl: schoolLogoUrl || "",
         isVerified: user.isVerified || false,
-        subscriptionPlan: user.school?.plan?.name || "Free",
       },
     };
   }
@@ -104,21 +103,6 @@ export class AuthService {
       slug = `${slug}-${crypto.randomBytes(3).toString("hex")}`;
     }
 
-    let freePlan = await prisma.paymentPlan.findUnique({
-      where: { name: "Free" },
-    });
-
-    if (!freePlan) {
-      freePlan = await prisma.paymentPlan.create({
-        data: {
-          name: "Free",
-          amount: 0,
-          maxTeachers: 20,
-          maxStudents: 100,
-        },
-      });
-    }
-
     const hashedPassword = await hashPassword(request.password);
     const verificationOtp = crypto.randomInt(100000, 1000000).toString();
     const verificationOtpExpiry = new Date(Date.now() + 15 * 60 * 1000);
@@ -131,7 +115,6 @@ export class AuthService {
           contactEmail: email,
           contactPhone: request.phone || "",
           slug,
-          planId: freePlan!.id,
           subscriptionStatus: "Active",
           isActive: true,
           schoolType: request.schoolType || null,
@@ -177,7 +160,7 @@ export class AuthService {
     if (isEmail) {
       user = await prisma.user.findFirst({
         where: { email: input },
-        include: { school: { include: { plan: true } } },
+        include: { school: true },
       });
     } else {
       // Find the student with this admission number
@@ -185,7 +168,7 @@ export class AuthService {
         where: { admissionNumber: { equals: input, mode: "insensitive" } },
         include: {
           user: {
-            include: { school: { include: { plan: true } } },
+            include: { school: true },
           },
         },
       });
@@ -236,7 +219,7 @@ export class AuthService {
   static async refreshToken(request: any) {
     const user = await prisma.user.findFirst({
       where: { refreshToken: request.refreshToken },
-      include: { school: { include: { plan: true } } },
+      include: { school: true },
     });
 
     if (
@@ -364,7 +347,7 @@ export class AuthService {
   static async verifyOtp(request: any) {
     const user = await prisma.user.findUnique({
       where: { email: request.email.toLowerCase().trim() },
-      include: { school: { include: { plan: true } } },
+      include: { school: true },
     });
 
     if (!user) {
@@ -398,8 +381,7 @@ export class AuthService {
         updatedUser.email,
         updatedUser.name,
         user.school.name,
-        user.school.slug,
-        user.school.plan?.name || "Free"
+        user.school.slug
       ).catch((err) => console.error("[AuthService] Welcome email error:", err));
     } else if (updatedUser.role === "SuperAdmin") {
       await emailService.sendSuperAdminWelcomeEmail(updatedUser.email, updatedUser.name)

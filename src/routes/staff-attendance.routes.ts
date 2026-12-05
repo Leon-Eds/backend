@@ -11,9 +11,11 @@ import {
 } from "../validations/staff-attendance.validation";
 import { createRateLimiter } from "../middlewares/security.middleware";
 
+import { IdCardController } from "../controllers/id-card.controller";
 const router = Router();
 const scanLimit = createRateLimiter({ windowMs: 60 * 1000, max: 120, keyPrefix: "staff-attendance-scan" });
 const pdfLimit = createRateLimiter({ windowMs: 60 * 60 * 1000, max: 30, keyPrefix: "staff-attendance-id-pdf" });
+const previewLimit = createRateLimiter({ windowMs: 60 * 60 * 1000, max: 120, keyPrefix: "staff-id-preview" });
 const admins = authMiddleware(["SuperAdmin", "SchoolAdmin"]);
 const staff = authMiddleware(["Teacher", "Bursar", "AttendanceOfficer"]);
 
@@ -83,7 +85,7 @@ router.get("/me", staff, requireSchoolId, StaffAttendanceController.getMyHistory
  * @swagger
  * /api/staff-attendance/me/idcard/pdf:
  *   get:
- *     summary: Download the signed-in staff member's ID card
+ *     summary: No longer available; staff preview their card at /api/id-cards/me/preview
  *     tags: [Staff Attendance]
  *     security:
  *       - bearerAuth: []
@@ -91,7 +93,7 @@ router.get("/me", staff, requireSchoolId, StaffAttendanceController.getMyHistory
  *       200:
  *         description: PDF file
  */
-router.get("/me/idcard/pdf", pdfLimit, staff, requireSchoolId, StaffAttendanceController.downloadMyIdCardPdf);
+router.get("/me/idcard/pdf", staff, requireSchoolId, IdCardController.myPdfBlocked);
 
 /**
  * @swagger
@@ -195,7 +197,7 @@ router.get("/staff/:userId/history", admins, requireSchoolId, StaffAttendanceCon
  * @swagger
  * /api/staff-attendance/staff/{userId}/idcard/pdf:
  *   get:
- *     summary: Download a staff member's ID card (teachers, bursars and attendance officers)
+ *     summary: Download a staff member's or school admin's ID card once it is paid for
  *     tags: [Staff Attendance]
  *     security:
  *       - bearerAuth: []
@@ -203,6 +205,20 @@ router.get("/staff/:userId/history", admins, requireSchoolId, StaffAttendanceCon
  *       200:
  *         description: PDF file
  */
-router.get("/staff/:userId/idcard/pdf", pdfLimit, admins, requireSchoolId, StaffAttendanceController.downloadIdCardPdf);
+router.get("/staff/:userId/idcard/pdf", pdfLimit, admins, requireSchoolId, IdCardController.staffPdf);
+
+/**
+ * @swagger
+ * /api/staff-attendance/staff/{userId}/idcard/preview:
+ *   get:
+ *     summary: Watermarked preview of a staff member's or school admin's ID card
+ *     tags: [Staff Attendance]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: PNG image of the card with a watermark and a QR code that doesn't scan
+ */
+router.get("/staff/:userId/idcard/preview", previewLimit, admins, requireSchoolId, IdCardController.staffPreview);
 
 export default router;

@@ -80,11 +80,7 @@ export class PdfGenerator {
     return this.browserPromise;
   }
 
-  public static async renderTemplateToPdf(
-    templateName: string,
-    data: Record<string, any>,
-    options: PdfOptions = {}
-  ): Promise<Buffer> {
+  private static compileTemplate(templateName: string, data: Record<string, any>): string {
     let templatePath = path.join(__dirname, "../templates/pdf", `${templateName}.hbs`);
     if (!fs.existsSync(templatePath)) {
       templatePath = path.join(process.cwd(), "src/templates/pdf", `${templateName}.hbs`);
@@ -97,8 +93,15 @@ export class PdfGenerator {
     }
 
     const templateSource = fs.readFileSync(templatePath, "utf-8");
-    const compiledTemplate = handlebars.compile(templateSource);
-    const htmlContent = compiledTemplate(data);
+    return handlebars.compile(templateSource)(data);
+  }
+
+  public static async renderTemplateToPdf(
+    templateName: string,
+    data: Record<string, any>,
+    options: PdfOptions = {}
+  ): Promise<Buffer> {
+    const htmlContent = this.compileTemplate(templateName, data);
 
     const browser = await this.getBrowser();
     const page = await browser.newPage();
@@ -116,6 +119,27 @@ export class PdfGenerator {
       });
 
       return Buffer.from(pdfBuffer);
+    } finally {
+      await page.close();
+    }
+  }
+
+  /** Render a template to a PNG of the given size in CSS pixels (used for card previews). */
+  public static async renderTemplateToImage(
+    templateName: string,
+    data: Record<string, any>,
+    viewport: { width: number; height: number; scale?: number }
+  ): Promise<Buffer> {
+    const htmlContent = this.compileTemplate(templateName, data);
+
+    const browser = await this.getBrowser();
+    const page = await browser.newPage();
+
+    try {
+      await page.setViewport({ width: viewport.width, height: viewport.height, deviceScaleFactor: viewport.scale ?? 2 });
+      await page.setContent(htmlContent, { waitUntil: "load" });
+      const image = await page.screenshot({ type: "png" });
+      return Buffer.from(image);
     } finally {
       await page.close();
     }

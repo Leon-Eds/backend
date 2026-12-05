@@ -111,24 +111,10 @@ export class TeacherService {
   static async createTeacher(schoolId: string, request: any) {
     const school = await prisma.school.findUnique({
       where: { id: schoolId },
-      include: {
-        teachers: { select: { isActive: true } },
-        plan: true,
-      },
     });
 
     if (!school) {
       return failResponse("School not found.");
-    }
-
-    const activeCount = school.teachers.filter((t) => t.isActive).length;
-    const maxTeachers = school.plan?.maxTeachers ?? 20;
-
-    if (activeCount >= maxTeachers) {
-      const planName = school.plan?.name || "Free";
-      return failResponse(
-        `Teacher limit reached. Your ${planName} plan allows max ${maxTeachers} teachers. Upgrade your plan.`
-      );
     }
 
     const emailInUse = await prisma.user.findUnique({

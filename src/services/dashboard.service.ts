@@ -7,7 +7,6 @@ export class DashboardService {
   static async getSchoolDashboard(schoolId: string) {
     const school = await prisma.school.findUnique({
       where: { id: schoolId },
-      include: { plan: true },
     });
 
     if (!school) {
@@ -62,14 +61,11 @@ export class DashboardService {
     return successResponse({
       schoolId: school.id,
       schoolName: school.name,
-      subscriptionPlan: school.plan?.name || "Free",
       totalStudents,
       totalTeachers,
       totalFaculty: totalTeachers,
       totalClasses,
       totalSubjects,
-      maxStudents: school.plan?.maxStudents ?? 100,
-      maxTeachers: school.plan?.maxTeachers ?? 20,
       currentSession: currentSession?.name || null,
       currentTerm: currentTerm?.termNumber || null,
       pendingResults,
@@ -90,31 +86,12 @@ export class DashboardService {
       where: { isActive: true },
     });
 
-    const plans = await prisma.paymentPlan.findMany({
-      include: {
-        _count: {
-          select: { schools: true },
-        },
-      },
-    });
-
-    const freeSchoolsCount = await prisma.school.count({
-      where: { planId: null },
-    });
-
-    const planBreakdown: Record<string, number> = {};
-    planBreakdown["Free"] = freeSchoolsCount;
-    for (const p of plans) {
-      planBreakdown[p.name] = p._count.schools;
-    }
-
     return successResponse({
       totalSchools,
       activeSchools,
       suspendedSchools,
       totalStudentsAcrossSchools,
       totalTeachersAcrossSchools,
-      planBreakdown,
     });
   }
 

@@ -37,7 +37,3 @@ export const updateSchoolSchema = z.object({
     }),
   }).optional(),
 });
-
-export const updateSchoolPlanSchema = z.object({
-  planId: z.string().uuid("Invalid plan ID format"),
-});

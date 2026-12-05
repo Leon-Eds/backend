@@ -1,7 +1,7 @@
 import { Response, NextFunction } from "express";
 import { AuthenticatedRequest } from "../types";
 import { StaffAttendanceService } from "../services/staff-attendance.service";
-import { StaffCardService } from "../services/staff-card.service";
+import { IdCardService } from "../services/id-card.service";
 
 const dateParam = (value: unknown) =>
   typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : undefined;
@@ -9,6 +9,11 @@ const dateParam = (value: unknown) =>
 export class StaffAttendanceController {
   static async scan(req: AuthenticatedRequest, res: Response, next: NextFunction) {
     try {
+      const card = await IdCardService.checkScan(req.schoolId!, "staff", req.body.staffNumber, req.body.qr);
+      if (!card.ok) {
+        return res.status(400).json({ success: false, message: card.message });
+      }
+
       const result = await StaffAttendanceService.recordScan(req.schoolId!, req.user?.id!, req.body);
       return res.status(result.success ? 200 : 400).json(result);
     } catch (error) {
@@ -93,33 +98,6 @@ export class StaffAttendanceController {
     try {
       const result = await StaffAttendanceService.removeDayOff(req.schoolId!, String(req.params.id));
       return res.status(result.success ? 200 : 400).json(result);
-    } catch (error) {
-      next(error);
-    }
-  }
-
-  private static sendCard(res: Response, result: any) {
-    if (!result.success || !result.data) {
-      return res.status(400).json(result);
-    }
-    res.setHeader("Content-Type", "application/pdf");
-    res.setHeader("Content-Disposition", `attachment; filename=staff_id_card_${result.data.staffNumber}.pdf`);
-    return res.send(result.data.pdfBuffer);
-  }
-
-  static async downloadIdCardPdf(req: AuthenticatedRequest, res: Response, next: NextFunction) {
-    try {
-      const result = await StaffCardService.generateUserStaffIdCardPdf(req.schoolId!, String(req.params.userId));
-      return StaffAttendanceController.sendCard(res, result);
-    } catch (error) {
-      next(error);
-    }
-  }
-
-  static async downloadMyIdCardPdf(req: AuthenticatedRequest, res: Response, next: NextFunction) {
-    try {
-      const result = await StaffCardService.generateUserStaffIdCardPdf(req.schoolId!, req.user?.id!);
-      return StaffAttendanceController.sendCard(res, result);
     } catch (error) {
       next(error);
     }

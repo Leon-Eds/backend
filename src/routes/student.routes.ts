@@ -6,8 +6,10 @@ import { createRateLimiter } from "../middlewares/security.middleware";
 import { validateBody } from "../middlewares/validation.middleware";
 import { createStudentSchema, updateStudentSchema } from "../validations/student.validation";
 
+import { IdCardController } from "../controllers/id-card.controller";
 const router = Router();
 const pdfLimit = createRateLimiter({ windowMs: 60 * 60 * 1000, max: 30, keyPrefix: "student-id-pdf" });
+const previewLimit = createRateLimiter({ windowMs: 60 * 60 * 1000, max: 120, keyPrefix: "student-id-preview" });
 
 /**
  * @swagger
@@ -18,30 +20,9 @@ const pdfLimit = createRateLimiter({ windowMs: 60 * 60 * 1000, max: 30, keyPrefi
 
 /**
  * @swagger
- * /api/student/idcard/data:
- *   get:
- *     summary: Retrieve JSON data for authenticated student's own ID card
- *     tags: [Students]
- *     security:
- *       - bearerAuth: []
- *     parameters:
- *       - in: header
- *         name: School-Id
- *         required: true
- *         schema:
- *           type: string
- *         description: The school ID
- *     responses:
- *       200:
- *         description: Student ID card JSON data retrieved successfully
- */
-router.get("/idcard/data", authMiddleware(["Student"]), requireSchoolId, StudentController.getMyIdCardData);
-
-/**
- * @swagger
  * /api/student/idcard/pdf:
  *   get:
- *     summary: Download PDF for authenticated student's own ID card
+ *     summary: No longer available; students preview their card at /api/id-cards/me/preview
  *     tags: [Students]
  *     security:
  *       - bearerAuth: []
@@ -56,40 +37,13 @@ router.get("/idcard/data", authMiddleware(["Student"]), requireSchoolId, Student
  *       200:
  *         description: Student ID card PDF downloaded successfully
  */
-router.get("/idcard/pdf", pdfLimit, authMiddleware(["Student"]), requireSchoolId, StudentController.downloadMyIdCardPdf);
-
-/**
- * @swagger
- * /api/student/{id}/idcard:
- *   get:
- *     summary: Retrieve JSON data for a specific student's ID card (Admin only)
- *     tags: [Students]
- *     security:
- *       - bearerAuth: []
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         schema:
- *           type: string
- *         description: The student ID
- *       - in: header
- *         name: School-Id
- *         required: true
- *         schema:
- *           type: string
- *         description: The school ID
- *     responses:
- *       200:
- *         description: Student ID card JSON data retrieved successfully
- */
-router.get("/:id/idcard", authMiddleware(["SuperAdmin", "SchoolAdmin"]), requireSchoolId, StudentController.getStudentIdCardData);
+router.get("/idcard/pdf", authMiddleware(["Student"]), requireSchoolId, IdCardController.myPdfBlocked);
 
 /**
  * @swagger
  * /api/student/{id}/idcard/pdf:
  *   get:
- *     summary: Download PDF for a specific student's ID card (Admin only)
+ *     summary: Download a student's ID card PDF once it is paid for (Admin only)
  *     tags: [Students]
  *     security:
  *       - bearerAuth: []
@@ -110,7 +64,21 @@ router.get("/:id/idcard", authMiddleware(["SuperAdmin", "SchoolAdmin"]), require
  *       200:
  *         description: Student ID card PDF downloaded successfully
  */
-router.get("/:id/idcard/pdf", pdfLimit, authMiddleware(["SuperAdmin", "SchoolAdmin"]), requireSchoolId, StudentController.downloadStudentIdCardPdf);
+router.get("/:id/idcard/pdf", pdfLimit, authMiddleware(["SuperAdmin", "SchoolAdmin"]), requireSchoolId, IdCardController.studentPdf);
+
+/**
+ * @swagger
+ * /api/student/{id}/idcard/preview:
+ *   get:
+ *     summary: Watermarked preview of a student's ID card (SuperAdmin/SchoolAdmin)
+ *     tags: [Students]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: PNG image of the card with a watermark and a QR code that doesn't scan
+ */
+router.get("/:id/idcard/preview", previewLimit, authMiddleware(["SuperAdmin", "SchoolAdmin"]), requireSchoolId, IdCardController.studentPreview);
 
 router.use(authMiddleware(["SuperAdmin", "SchoolAdmin", "Bursar"]));
 router.use(requireSchoolId);

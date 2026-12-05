@@ -8,7 +8,6 @@ test("school registration requires email verification before authentication", as
   const originalUserFindFirst = prisma.user.findFirst;
   const originalUserUpdate = prisma.user.update;
   const originalSchoolFindFirst = prisma.school.findFirst;
-  const originalPlanFindUnique = prisma.paymentPlan.findUnique;
   const originalTransaction = prisma.$transaction;
   const originalSendVerificationOtpEmail = emailService.sendVerificationOtpEmail;
 
@@ -19,10 +18,6 @@ test("school registration requires email verification before authentication", as
   try {
     (prisma.user as any).findFirst = async () => null;
     (prisma.school as any).findFirst = async () => null;
-    (prisma.paymentPlan as any).findUnique = async () => ({
-      id: "plan-id",
-      name: "Free",
-    });
     (prisma as any).$transaction = async (callback: (tx: any) => Promise<any>) => callback({
       school: {
         create: async ({ data }: any) => ({
@@ -66,7 +61,7 @@ test("school registration requires email verification before authentication", as
       id: "user-id",
       profilePictureUrl: "",
       ...createdUserData,
-      school: { id: "school-id", isActive: true, plan: { name: "Free" } },
+      school: { id: "school-id", isActive: true },
     });
     (prisma.user as any).update = async () => {
       loginUpdateCount += 1;
@@ -84,7 +79,6 @@ test("school registration requires email verification before authentication", as
     (prisma.user as any).findFirst = originalUserFindFirst;
     (prisma.user as any).update = originalUserUpdate;
     (prisma.school as any).findFirst = originalSchoolFindFirst;
-    (prisma.paymentPlan as any).findUnique = originalPlanFindUnique;
     (prisma as any).$transaction = originalTransaction;
     emailService.sendVerificationOtpEmail = originalSendVerificationOtpEmail;
   }

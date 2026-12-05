@@ -93,9 +93,6 @@ router.post("/create-super-admin", registrationLimit, validateBody(createSuperAd
  *                 type: string
  *               address:
  *                 type: string
- *               subscriptionPlan:
- *                 type: string
- *                 enum: [Free, Plus, Premium]
  *               schoolType:
  *                 type: string
  *               city:

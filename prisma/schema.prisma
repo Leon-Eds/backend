@@ -125,6 +125,8 @@ model School {
   staffWorkDays             Int[]              @default([1, 2, 3, 4, 5]) /// Days staff are expected in, 0 = Sunday ... 6 = Saturday
   timeZone                  String             @default("Africa/Lagos") @db.VarChar(64) /// IANA time zone used for staff check-in times
   gradingGuideDismissedAt   DateTime?          /// Set when an admin skips the "set up grading" banner; hides it for the whole school
+  idCardDownloadOverride    Boolean?           /// Super admin override for ID card downloads: null follows payments, true always allows, false always blocks
+  legacyQrAcceptedUntil     DateTime?          /// Unsigned QR codes from cards printed before signed codes still scan until this time
 
   plan             PaymentPlan?       @relation(fields: [planId], references: [id], onDelete: SetNull)
 
@@ -136,6 +138,8 @@ model School {
   academicSessions AcademicSession[]
   gradingRules     GradingRule[]
   assessmentComponents AssessmentComponent[]
+  idCardOrders     IdCardOrder[]
+  paidIdCards      PaidIdCard[]
   scores           Score[]
   results          Result[]
   feePayments      FeePayment[]
@@ -328,6 +332,8 @@ model AcademicSession {
   feePayments FeePayment[]
   studentEnrollments StudentEnrollment[]
   feePaymentTransactions FeePaymentTransaction[]
+  idCardOrders       IdCardOrder[]
+  paidIdCards        PaidIdCard[]
 
   @@index([schoolId])
 }
@@ -775,4 +781,80 @@ model RateLimitBucket {
   resetAt DateTime
 
   @@index([resetAt])
+}
+
+/// Prices and other settings that apply to the whole platform. There is only ever one row (id 1).
+model PlatformSettings {
+  id                Int      @id @default(1)
+  virtualCardPrice  Int      @default(1500) /// Naira per card when the school downloads and prints the cards itself
+  physicalCardPrice Int      @default(2000) /// Naira per card when LeonEd prints and delivers the cards
+  updatedAt         DateTime @updatedAt
+}
+
+enum IdCardHolderType {
+  Admin
+  Staff
+  Student
+}
+
+enum IdCardOrderType {
+  Virtual
+  Physical
+}
+
+enum IdCardOrderStatus {
+  Pending
+  Paid
+  Failed
+}
+
+enum IdCardPrintStatus {
+  NotRequired
+  ToPrint
+  Delivered
+}
+
+/// A school's payment for ID cards in one academic session
+model IdCardOrder {
+  id                String            @id @default(uuid()) @db.Uuid
+  schoolId          String            @db.Uuid
+  academicSessionId String            @db.Uuid
+  type              IdCardOrderType
+  status            IdCardOrderStatus @default(Pending)
+  printStatus       IdCardPrintStatus @default(NotRequired)
+  adminCount        Int
+  staffCount        Int
+  studentCount      Int
+  unitPrice         Int /// Naira per card at the time of ordering
+  totalAmount       Int /// Naira
+  reference         String?           @unique @db.VarChar(100) /// Paystack transaction reference
+  holders           Json /// [{ type, id }] the order pays for; becomes PaidIdCard rows once paid
+  createdById       String?           @db.Uuid
+  createdAt         DateTime          @default(now())
+  paidAt            DateTime?
+  seenAt            DateTime? /// When the super admin saw the paid order
+
+  school          School          @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  academicSession AcademicSession @relation(fields: [academicSessionId], references: [id], onDelete: Cascade)
+  paidCards       PaidIdCard[]
+
+  @@index([schoolId, academicSessionId])
+}
+
+/// One person's ID card paid for in an academic session. Staff and admins are keyed by user ID, students by student ID.
+model PaidIdCard {
+  id                String           @id @default(uuid()) @db.Uuid
+  schoolId          String           @db.Uuid
+  academicSessionId String           @db.Uuid
+  holderType        IdCardHolderType
+  holderId          String           @db.Uuid
+  orderId           String?          @db.Uuid
+  createdAt         DateTime         @default(now())
+
+  school          School          @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  academicSession AcademicSession @relation(fields: [academicSessionId], references: [id], onDelete: Cascade)
+  order           IdCardOrder?    @relation(fields: [orderId], references: [id], onDelete: SetNull)
+
+  @@unique([academicSessionId, holderType, holderId])
+  @@index([schoolId, academicSessionId])
 }

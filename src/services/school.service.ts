@@ -20,12 +20,8 @@ export class SchoolService {
       country: school.country || "",
       schoolTheme: school.schoolTheme,
       slug: school.slug,
-      subscriptionPlan: school.plan?.name || "Free",
       subscriptionStatus: school.subscriptionStatus,
-      subscriptionEndedAt: school.subscriptionEndedAt,
       isActive: school.isActive,
-      maxTeachers: school.plan?.maxTeachers ?? 20,
-      maxStudents: school.plan?.maxStudents ?? 100,
       currentTeacherCount,
       currentStudentCount,
       createdAt: school.createdAt,
@@ -71,7 +67,6 @@ export class SchoolService {
       include: {
         teachers: { select: { isActive: true } },
         students: { select: { status: true } },
-        plan: true,
       },
     });
 
@@ -87,7 +82,6 @@ export class SchoolService {
       include: {
         teachers: { select: { isActive: true } },
         students: { select: { status: true } },
-        plan: true,
       },
     });
 
@@ -142,38 +136,10 @@ export class SchoolService {
       include: {
         teachers: { select: { isActive: true } },
         students: { select: { status: true } },
-        plan: true,
       },
     });
 
     return successResponse(this.mapToResponse(updatedSchool), "School updated successfully.");
-  }
-
-  static async updateSchoolPlan(schoolId: string, planId: string) {
-    const school = await prisma.school.findUnique({
-      where: { id: schoolId },
-      include: {
-        teachers: { select: { isActive: true } },
-        students: { select: { status: true } },
-        plan: true,
-      },
-    });
-
-    if (!school) {
-      return failResponse("School not found.");
-    }
-
-    const updatedSchool = await prisma.school.update({
-      where: { id: schoolId },
-      data: { planId },
-      include: {
-        teachers: { select: { isActive: true } },
-        students: { select: { status: true } },
-        plan: true,
-      },
-    });
-
-    return successResponse(this.mapToResponse(updatedSchool), "Subscription plan updated successfully.");
   }
 
   static async updateSchoolStatus(schoolId: string, isActive?: boolean) {
@@ -197,23 +163,6 @@ export class SchoolService {
 
     const message = newActiveState ? "School activated successfully." : "School suspended successfully.";
     return successResponse(true, message);
-  }
-
-  static async getSubscriptionPlans() {
-    const plans = await prisma.paymentPlan.findMany({
-      where: { isActive: true },
-    });
-
-    return plans.map((p) => ({
-      id: p.id,
-      name: p.name,
-      amount: p.amount,
-      maxTeachers: p.maxTeachers,
-      maxStudents: p.maxStudents,
-      description: `${p.name} plan supporting up to ${
-        p.maxTeachers >= 999999 ? "unlimited" : p.maxTeachers
-      } teachers and ${p.maxStudents >= 999999 ? "unlimited" : p.maxStudents} students.`,
-    }));
   }
 
   static async resetSchoolAdminPassword(schoolId: string, newPassword: string) {

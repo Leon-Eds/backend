@@ -8,57 +8,8 @@ const router = Router();
  * @swagger
  * tags:
  *   name: Payments
- *   description: API for managing school subscriptions and payment gateway integrations
+ *   description: Paystack webhook and retiring the old school subscriptions
  */
-
-/**
- * @swagger
- * /api/payment/subscribe:
- *   post:
- *     summary: Initialize a subscription checkout session (SchoolAdmin only)
- *     tags: [Payments]
- *     security:
- *       - bearerAuth: []
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             type: object
- *             required:
- *               - planId
- *             properties:
- *               planId:
- *                 type: string
- *               callbackUrl:
- *                 type: string
- *     responses:
- *       200:
- *         description: Checkout session URL initialized successfully
- *       400:
- *         description: Invalid input or missing parameters
- *       401:
- *         description: Unauthorized
- */
-router.post("/subscribe", authMiddleware(["SchoolAdmin"]), PaymentController.subscribe);
-
-/**
- * @swagger
- * /api/payment/cancel:
- *   post:
- *     summary: Cancel card subscription auto-renewal (SchoolAdmin only)
- *     tags: [Payments]
- *     security:
- *       - bearerAuth: []
- *     responses:
- *       200:
- *         description: Subscription renewal cancelled successfully
- *       400:
- *         description: Subscription not active or error
- *       401:
- *         description: Unauthorized
- */
-router.post("/cancel", authMiddleware(["SchoolAdmin"]), PaymentController.cancel);
 
 /**
  * @swagger
@@ -80,48 +31,37 @@ router.post("/webhook", PaymentController.webhook);
 
 /**
  * @swagger
- * /api/payment/schools/{id}/upgrade-manual:
- *   post:
- *     summary: Manually upgrade a school (SuperAdmin only)
+ * /api/payment/subscriptions/live:
+ *   get:
+ *     summary: Schools whose old Paystack subscription is still live (SuperAdmin only)
  *     tags: [Payments]
  *     security:
  *       - bearerAuth: []
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         schema:
- *           type: string
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             type: object
- *             required:
- *               - planId
- *             properties:
- *               planId:
- *                 type: string
- *               durationMonths:
- *                 type: integer
  *     responses:
  *       200:
- *         description: School upgraded manually successfully
- *       400:
- *         description: Error processing manual upgrade
- *       401:
- *         description: Unauthorized
- *       403:
- *         description: Forbidden - SuperAdmin only
+ *         description: "{ count, schools: [{ id, name }] }"
  */
-router.post("/schools/:id/upgrade-manual", authMiddleware(["SuperAdmin"]), PaymentController.manualUpgrade);
+router.get("/subscriptions/live", authMiddleware(["SuperAdmin"]), PaymentController.liveSubscriptions);
+
+/**
+ * @swagger
+ * /api/payment/subscriptions/retire:
+ *   post:
+ *     summary: Cancel every remaining Paystack subscription (SuperAdmin only)
+ *     tags: [Payments]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: "{ cancelled, failed: [{ schoolId, name, error }] }"
+ */
+router.post("/subscriptions/retire", authMiddleware(["SuperAdmin"]), PaymentController.retireSubscriptions);
 
 /**
  * @swagger
  * /api/payment/cron:
  *   post:
- *     summary: Cron trigger to process expired/approaching subscriptions
+ *     summary: Scheduled job that cancels any Paystack subscription a school still has
  *     tags: [Payments]
  *     parameters:
  *       - in: header
@@ -130,7 +70,7 @@ router.post("/schools/:id/upgrade-manual", authMiddleware(["SuperAdmin"]), Payme
  *           type: string
  *     responses:
  *       200:
- *         description: Cron check executed successfully
+ *         description: "{ cancelled, failed }"
  *       403:
  *         description: Forbidden - invalid secret
  */
