@@ -180,6 +180,7 @@ model User {
   verificationOtp        String?            @db.VarChar(10)
   verificationOtpExpiry  DateTime?
   createdAt              DateTime           @default(now())
+  dismissedIntros        String[]           @default([]) /// "What's new" banners this person has skipped or tried, e.g. "messaging"
 
   school             School?            @relation(fields: [schoolId], references: [id], onDelete: SetNull)
   students           Student[]          @relation("UserToStudent")
