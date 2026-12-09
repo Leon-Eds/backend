@@ -183,6 +183,14 @@ export const emailService = {
   },
 
   /**
+   * Tell a parent a new in-app message is waiting for their child's account
+   */
+  async sendNewMessageEmail(to: string, details: Parameters<typeof emailTemplates.getNewMessage>[0]) {
+    const { subject, html } = emailTemplates.getNewMessage(details);
+    return sendMail(to, subject, html);
+  },
+
+  /**
    * Send Daily Attendance Notifications to parents/guardians in batches
    */
   async sendAttendanceNotifications(

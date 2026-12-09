@@ -715,6 +715,38 @@ export const emailTemplates = {
   },
 
   /**
+   * Tell a parent a new in-app message is waiting. The message itself is not included,
+   * so private conversations stay in the app.
+   */
+  getNewMessage(details: {
+    parentName: string;
+    studentName: string;
+    schoolName: string;
+    senderName: string;
+    senderTag: string;
+    link: string;
+  }): { subject: string; html: string } {
+    const clean = (v: string) => v.replace(/[\r\n]+/g, " ").trim();
+    const sender = escapeHtml(details.senderName);
+    const tag = details.senderTag ? ` (${escapeHtml(details.senderTag)})` : "";
+    const subject = `New message from ${clean(details.senderName)} at ${clean(details.schoolName)}`;
+    const html = wrapInShell(
+      `New message from ${sender}`,
+      "New Message",
+      `
+      <h2>${escapeHtml(details.schoolName)}</h2>
+      <p>Hello ${escapeHtml(details.parentName || "Parent")},</p>
+      <p><strong>${sender}</strong>${tag} has sent a message about <strong>${escapeHtml(details.studentName)}</strong> on LeonEd.</p>
+      <p>Sign in to ${escapeHtml(details.studentName)}'s LeonEd account to read it and reply.</p>
+      <div style="text-align: center;">
+        <a href="${escapeHtml(details.link)}" class="btn" target="_blank">Open Messages</a>
+      </div>
+      `
+    );
+    return { subject, html };
+  },
+
+  /**
    * Daily Attendance Notification Email (sent to the student's parent/guardian)
    */
   getAttendanceNotification(details: {
