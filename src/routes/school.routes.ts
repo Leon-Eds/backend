@@ -33,6 +33,27 @@ router.get("/", authMiddleware(["SuperAdmin"]), SchoolController.getAll);
 
 /**
  * @swagger
+ * /api/school/public/{slug}:
+ *   get:
+ *     summary: A school's public login-page details (name, logo, motto, place, colour)
+ *     tags: [Schools]
+ *     parameters:
+ *       - in: path
+ *         name: slug
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: The school's link name, e.g. kings-college
+ *     responses:
+ *       200:
+ *         description: Public details of an active school
+ *       404:
+ *         description: No active school with that link name
+ */
+router.get("/public/:slug", SchoolController.getPublic);
+
+/**
+ * @swagger
  * /api/school/{id}:
  *   get:
  *     summary: Get a school by ID

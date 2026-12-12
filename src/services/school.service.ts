@@ -76,6 +76,33 @@ export class SchoolService {
     return successResponse(pagedResult);
   }
 
+  /**
+   * What anyone may see about a school before signing in, for its own login page: no contact,
+   * bank or people details. A suspended school shows nothing.
+   */
+  static toPublicProfile(school: any) {
+    if (!school || school.isActive === false) return null;
+    const color = (school.schoolTheme as any)?.primaryColor;
+    return {
+      name: school.name,
+      slug: school.slug,
+      logoUrl: school.logoUrl || "",
+      motto: school.motto || "",
+      city: school.city || "",
+      state: school.state || "",
+      primaryColor: typeof color === "string" && /^#[0-9a-f]{6}$/i.test(color) ? color : "",
+    };
+  }
+
+  static async getPublicProfile(slug: string) {
+    const school = await prisma.school.findUnique({
+      where: { slug: slug.toLowerCase() },
+      select: { name: true, slug: true, logoUrl: true, motto: true, city: true, state: true, schoolTheme: true, isActive: true },
+    });
+    const profile = this.toPublicProfile(school);
+    return profile ? successResponse(profile) : failResponse("School not found.");
+  }
+
   static async getSchoolById(id: string) {
     const school = await prisma.school.findUnique({
       where: { id },

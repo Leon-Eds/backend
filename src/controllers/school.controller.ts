@@ -12,6 +12,22 @@ export class SchoolController {
     }
   }
 
+  /** Public: a school's name, crest, motto and colour for its own login page */
+  static async getPublic(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+    try {
+      const { slug } = req.params;
+      if (!/^[a-z0-9-]{1,200}$/i.test(slug)) {
+        return res.status(404).json({ success: false, message: "School not found." });
+      }
+      const result = await SchoolService.getPublicProfile(slug);
+      if (!result.success) return res.status(404).json(result);
+      res.set("Cache-Control", "public, max-age=300");
+      return res.status(200).json(result);
+    } catch (error) {
+      next(error);
+    }
+  }
+
   static async getById(req: AuthenticatedRequest, res: Response, next: NextFunction) {
     try {
       const { id } = req.params;

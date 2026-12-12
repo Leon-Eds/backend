@@ -222,6 +222,8 @@ export const emailTemplates = {
    * 1. School Registration Welcome Email
    */
   getSchoolWelcome(adminName: string, schoolName: string, slug: string): { subject: string; html: string } {
+    // The school's own login page, branded with its crest and colours
+    const schoolLink = `${resolveFrontendUrl().replace(/\/+$/, "")}/s/${encodeURIComponent(slug)}`;
     const subject = `Welcome to LeonEd Africa, ${schoolName}!`;
     const html = wrapInShell(
       subject,
@@ -232,7 +234,7 @@ export const emailTemplates = {
       <p>Congratulations! Your school is now registered on LeonEd Africa. We are excited to support your academic management journey.</p>
       
       <div class="alert-box">
-        ✓ Your school administration portal and subdomain are configured and active!
+        ✓ Your school's own login page is ready. Share it with your staff, students and parents.
       </div>
 
       <div class="card">
@@ -243,7 +245,7 @@ export const emailTemplates = {
           </tr>
           <tr>
             <td class="label">Portal Link:</td>
-            <td class="value"><a href="https://${slug}.leoned.app" style="color: #004b30; font-weight: 600; text-decoration: none;">${slug}.leoned.app</a></td>
+            <td class="value"><a href="${schoolLink}" style="color: #004b30; font-weight: 600; text-decoration: none;">${schoolLink.replace(/^https?:\/\//, "")}</a></td>
           </tr>
         </table>
       </div>
@@ -251,7 +253,7 @@ export const emailTemplates = {
       <p>To get started, log in to your admin dashboard to set up your academic sessions, register classes and subjects, and invite your teachers.</p>
       
       <div style="text-align: center;">
-        <a href="https://leoned.app/login" class="btn" target="_blank">Access Your Dashboard</a>
+        <a href="${schoolLink}" class="btn" target="_blank">Access Your Dashboard</a>
       </div>
       
       <p>If you need any assistance setting up your portal, feel free to reply to this email.</p>
