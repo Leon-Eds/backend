@@ -46,6 +46,7 @@ import promotionRoutes from "./routes/promotion.routes";
 import reportRoutes from "./routes/report.routes";
 import schemeOfWorkRoutes from "./routes/scheme-of-work.routes";
 import contactRoutes from "./routes/contact.routes";
+import analyticsRoutes from "./routes/analytics.routes";
 
 validateRuntimeConfiguration();
 
@@ -212,6 +213,7 @@ app.use("/api/promotion", promotionRoutes);
 app.use("/api/report", reportRoutes);
 app.use("/api/scheme-of-work", schemeOfWorkRoutes);
 app.use("/api/contact", contactRoutes);
+app.use("/api/analytics", analyticsRoutes);
 
 // Error Handling Middleware (Must be registered last)
 app.use(errorMiddleware);

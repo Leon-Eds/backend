@@ -904,3 +904,20 @@ model Message {
   @@index([conversationId, createdAt])
   @@index([conversationId, senderId])
 }
+
+/// One page view on the public website, counted without cookies. visitorId is a hash of the
+/// visitor's IP and browser with a salt that changes every day, so it can't be traced back to
+/// an IP or followed from one day to the next. Rows older than about 13 months are deleted.
+model PageView {
+  id        String   @id @default(uuid()) @db.Uuid
+  createdAt DateTime @default(now())
+  path      String   @db.VarChar(300)
+  referrer  String?  @db.VarChar(200) /// Referring site's host, or the link's utm_source
+  visitorId String   @db.VarChar(16)
+  country   String?  @db.VarChar(2) /// ISO code from the hosting platform's geo header
+  device    String   @db.VarChar(10) /// desktop | mobile | tablet
+  browser   String   @db.VarChar(20)
+  os        String   @db.VarChar(20)
+
+  @@index([createdAt])
+}
